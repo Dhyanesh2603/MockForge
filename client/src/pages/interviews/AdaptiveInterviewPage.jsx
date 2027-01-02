@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building, Zap, Laptop, Database, Cloud, Cpu, X } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
@@ -114,7 +114,8 @@ export default function AdaptiveInterviewPage() {
       }
     } catch (err) {
       console.error(err);
-      setCurrentQuestion(`Explain the core principles and architectural trade-offs of ${topic}.`);
+      setSessionStarted(false);
+      setError("Could not start the AI interview. Try again.");
     } finally {
       setIsLoadingNext(false);
     }
@@ -138,8 +139,6 @@ export default function AdaptiveInterviewPage() {
         difficulty: currentDifficulty,
       },
     ];
-    setHistory(updatedHistory);
-    setAnswerText("");
 
     try {
       const res = await api.post("/interviews/adaptive/next", {
@@ -150,12 +149,14 @@ export default function AdaptiveInterviewPage() {
 
       if (res.data?.success) {
         setCurrentQuestion(res.data.nextQuestion);
+        setHistory(updatedHistory);
+        setAnswerText("");
         setCurrentDifficulty(res.data.difficulty || "Intermediate");
         setAdaptationReason(res.data.reasoning || "Adapted based on your response depth.");
       }
     } catch (err) {
       console.error(err);
-      setCurrentQuestion(`How would you handle high-throughput edge cases when scaling ${topic}?`);
+      setError("Could not generate the next question. Your answer is still available.");
     } finally {
       setIsLoadingNext(false);
     }
@@ -164,7 +165,7 @@ export default function AdaptiveInterviewPage() {
   // Finish Practice Session & Generate SWOT Analysis
   const handleFinishSession = async () => {
     setIsEvaluatingSwot(true);
-    setIsFinished(true);
+    setError("");
 
     const finalHistory = [
       ...history,
@@ -180,25 +181,11 @@ export default function AdaptiveInterviewPage() {
 
       if (res.data?.success) {
         setSwotReport(res.data.swotReport);
+        setIsFinished(true);
       }
     } catch (err) {
       console.error("SWOT evaluation fetch notice:", err);
-      const totalChars = finalHistory.reduce((acc, p) => acc + (p.answer || "").length, 0);
-      const dynScore = Math.min(94, Math.max(50, Math.round(55 + totalChars / 8)));
-      setSwotReport({
-        overallScore: dynScore,
-        strengths: [`Demonstrated solid technical explanation of ${topic}.`, "Clear structured communication style."],
-        weaknesses: [`Elaborate with more specific edge-case code samples for ${topic}.`],
-        opportunities: [`Explore advanced production optimization and scaling for ${topic}.`],
-        threats: ["Avoid potential unhandled edge cases in high-concurrency environments."],
-        rubricScores: {
-          "Technical Depth": dynScore,
-          "Problem Solving": Math.max(45, dynScore - 3),
-          "System Architecture": Math.max(45, dynScore - 2),
-          "Communication & Clarity": Math.min(96, dynScore + 4),
-        },
-        summary: `Adaptive practice session completed on ${topic} evaluated against ${roleRubric} standards.`,
-      });
+      setError("AI evaluation is unavailable. Try finishing again.");
     } finally {
       setIsEvaluatingSwot(false);
     }
@@ -211,6 +198,7 @@ export default function AdaptiveInterviewPage() {
 
       <main style={{ flex: 1, maxWidth: 1040, width: "100%", margin: "0 auto", padding: "32px 24px", position: "relative", zIndex: 1 }}>
 
+        {!sessionStarted && error && <p role="alert">{error}</p>}
         {/* ── STEP 1: SETUP FORM ── */}
         {!sessionStarted && (
           <div style={{ display: "flex", flexDirection: "column", gap: 24, maxWidth: 880, margin: "0 auto" }}>
@@ -472,6 +460,10 @@ export default function AdaptiveInterviewPage() {
                 }}
               />
 
+              <p id="adaptation-reason">{adaptationReason}</p>
+              <button type="button" onClick={handleFinishSession} disabled={isEvaluatingSwot || isLoadingNext || (!history.length && !answerText.trim())}>
+                {isEvaluatingSwot ? "Evaluating…" : "Finish and evaluate"}
+              </button>
               {error && (
                 <div style={{ marginTop: 12, color: "var(--red)", fontSize: 13, fontWeight: 600 }}>
                   {error}
@@ -481,6 +473,7 @@ export default function AdaptiveInterviewPage() {
               <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end", gap: 12 }}>
                 <button
                   onClick={handleNextAdaptiveQuestion}
+                  aria-describedby="adaptation-reason"
                   disabled={isLoadingNext}
                   className="bg-forge-gradient btn-press"
                   style={{

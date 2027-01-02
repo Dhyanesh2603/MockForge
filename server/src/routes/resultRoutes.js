@@ -1,3 +1,4 @@
+import limitAiRequests from "../middleware/limitAiRequests.js";
 import express from "express";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -12,6 +13,7 @@ const router = express.Router();
 router.post(
   "/submit",
   authMiddleware,
+  limitAiRequests,
   submitInterview
 );
 
