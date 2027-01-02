@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import NavBar from "../../components/NavBar";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { Check, Swords, Rocket, OctagonX } from "lucide-react";
+import { Check, Swords, Rocket, OctagonX, Timer } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
 import { useAuth } from "../../context/AuthContext";
-import { getClashSocket, connectClashSocket } from "../../services/clashSocket";
+import { getClashSocket, connectClashSocket, disconnectClashSocket } from "../../services/clashSocket";
 import api from "../../services/api";
 import { useProctoring } from "../../hooks/useProctoring";
 import ProctoringOverlay from "../../components/proctoring/ProctoringOverlay";
@@ -29,15 +30,11 @@ export default function ClashMatchPage() {
   const [showAbortModal, setShowAbortModal] = useState(false);
   const [evaluatingMsg, setEvaluatingMsg] = useState("");
   const [timeLeft, setTimeLeft] = useState(location.state?.durationSeconds || 540);
-  const [responseMode, setResponseMode] = useState("code");
   const [loading, setLoading] = useState(!location.state?.questions?.length);
-  const [testResults, setTestResults] = useState({});
-  const [isEvaluatingCode, setIsEvaluatingCode] = useState(false);
-  const [leftWidthPct, setLeftWidthPct] = useState(44);
-  const [isDragging, setIsDragging] = useState(false);
+  const [submissionError, setSubmissionError] = useState("");
+  const leftWidthPct = 44;
 
-  const answersRef = useRef(answers);
-  answersRef.current = answers;
+  const submissionPending = useRef(false);
 
   // Normalize questions array safely for both text interview & coding challenges
   const questions = (rawQuestions || []).map((q, idx) => {
@@ -47,7 +44,9 @@ export default function ClashMatchPage() {
           const parsed = JSON.parse(q);
           return { id: String(parsed.id || idx + 1), ...parsed };
         }
-      } catch (e) {}
+      } catch {
+        // Legacy text questions can resemble JSON.
+      }
       return { id: String(idx + 1), title: `Problem #${idx + 1}`, question_text: q, description: q };
     }
     return {
@@ -60,7 +59,6 @@ export default function ClashMatchPage() {
       sampleTestCases: q.sampleTestCases || [
         { input: "nums = [1, 2, 3]", expected: "6" }
       ],
-      hiddenTestCases: q.hiddenTestCases || [],
     };
   });
 
@@ -68,6 +66,9 @@ export default function ClashMatchPage() {
     if (!user || !roomCode) return;
 
     const socket = connectClashSocket();
+    const join = () => socket.emit("join_room", { roomCode });
+    socket.on("connect", join);
+    if (socket.connected) join();
 
     // Fetch questions if missing
     (async () => {
@@ -76,6 +77,14 @@ export default function ClashMatchPage() {
         const res = await api.get(`/clash/${roomCode}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.data.room?.status === "waiting") {
+          navigate(`/clash/room/${roomCode}`, { replace: true });
+          return;
+        }
+        if (res.data.room?.status === "completed") {
+          navigate(`/clash/results/${roomCode}`, { replace: true });
+          return;
+        }
         if (res.data.questions?.length) {
           setRawQuestions(res.data.questions);
         }
@@ -90,11 +99,13 @@ export default function ClashMatchPage() {
 
         // Check if user already submitted
         const me = res.data.participants?.find((p) => String(p.user_id) === String(user.uid));
+        setOpponentSubmitted(res.data.participants?.some((player) => player.user_id !== user.uid && player.status === "submitted") ?? false);
         if (me?.status === "submitted") {
           setIsSubmitted(true);
         }
       } catch (e) {
         console.error(e);
+        if (e.response?.status === 403 || e.response?.status === 404) navigate("/clash");
       } finally {
         setLoading(false);
       }
@@ -120,24 +131,16 @@ export default function ClashMatchPage() {
       navigate(`/clash/results/${roomCode}`, { state: { result: data.result } });
     });
 
-    // Countdown Timer
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          doAutoSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const timer = setInterval(() => setTimeLeft((previous) => Math.max(0, previous - 1)), 1000);
 
     return () => {
       clearInterval(timer);
+      socket.off("connect", join);
       socket.off("opponent_progress");
       socket.off("participant_submitted");
       socket.off("evaluating_match");
       socket.off("match_completed");
+      disconnectClashSocket();
     };
   }, [user, roomCode, navigate]);
 
@@ -146,43 +149,41 @@ export default function ClashMatchPage() {
     setAnswers((prev) => ({ ...prev, [qId]: text }));
   };
 
-  const handleNext = () => {
-    if (currentIdx < questions.length - 1) {
-      const nextIdx = currentIdx + 1;
-      setCurrentIdx(nextIdx);
-      const socket = getClashSocket();
-      socket.emit("update_progress", {
-        roomCode,
-        userId: user.uid,
-        questionIndex: nextIdx,
-      });
-    }
+  const selectQuestion = (questionIndex) => {
+    if (questionIndex < 0 || questionIndex >= questions.length) return;
+    setCurrentIdx(questionIndex);
+    getClashSocket().emit("update_progress", { roomCode, questionIndex });
   };
 
-  const handlePrev = () => {
-    if (currentIdx > 0) {
-      setCurrentIdx(currentIdx - 1);
-    }
-  };
+  const handleNext = () => selectQuestion(currentIdx + 1);
+  const handlePrev = () => selectQuestion(currentIdx - 1);
 
-  const doAutoSubmit = useCallback(() => {
-    if (isSubmitting || isSubmitted) return;
+  const doAutoSubmit = async () => {
+    if (submissionPending.current) return;
+    submissionPending.current = true;
     setIsSubmitting(true);
-    setIsSubmitted(true);
+    setSubmissionError("");
     setShowAbortModal(false);
 
-    const socket = getClashSocket();
-    const formattedAnswers = questions.map((q) => ({
-      questionId: q.id,
-      answerText: answersRef.current[q.id] || "",
-    }));
+    const formattedAnswers = questions.map((q) => ({ questionId: q.id, answerText: answers[q.id] || "" }));
+    try {
+      const { data } = await api.post(`/clash/${roomCode}/submit`, { answers: formattedAnswers });
+      setIsSubmitted(true);
+      if (data.result) navigate(`/clash/results/${roomCode}`, { state: { result: data.result } });
+    } catch (error) {
+      setEvaluatingMsg("");
+      setSubmissionError(error.response?.data?.message || "Could not submit your answers.");
+    } finally {
+      submissionPending.current = false;
+      setIsSubmitting(false);
+    }
+  };
 
-    socket.emit("submit_answers", {
-      roomCode,
-      userId: user?.uid,
-      answers: formattedAnswers,
-    });
-  }, [isSubmitting, isSubmitted, questions, roomCode, user]);
+  useEffect(() => {
+    if (timeLeft !== 0 || loading || isSubmitted || submissionError || isSubmitting) return;
+    const submit = setTimeout(doAutoSubmit, 0);
+    return () => clearTimeout(submit);
+  });
 
   const mins = Math.floor(timeLeft / 60);
   const secs = timeLeft % 60;
@@ -227,8 +228,10 @@ export default function ClashMatchPage() {
             </h2>
 
             <p style={{ color: "var(--text2)", fontSize: 14, lineHeight: 1.6, margin: "0 0 28px" }}>
-              {evaluatingMsg || (opponentSubmitted ? "Evaluating both code submissions for algorithmic correctness, time complexity, and efficiency..." : "Your code solutions have been submitted successfully. Waiting for your opponent to finish so the AI can declare the winner!")}
+              {submissionError || evaluatingMsg || (opponentSubmitted ? "Evaluating both code submissions for algorithmic correctness, time complexity, and efficiency..." : "Your code solutions have been submitted successfully. Waiting for your opponent to finish so the AI can declare the winner!")}
             </p>
+
+            {submissionError && <button type="button" onClick={doAutoSubmit}>Retry evaluation</button>}
 
             {/* Live Status Cards */}
             <div style={{ display: "flex", flexDirection: "column", gap: 14, textAlign: "left" }}>
@@ -297,6 +300,9 @@ export default function ClashMatchPage() {
       <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column" }}>
         {/* Proctoring Overlay */}
+        {submissionError && (
+          <p role="alert">{submissionError} <button type="button" onClick={doAutoSubmit}>Retry</button></p>
+        )}
         {isProctored && <ProctoringOverlay proctoring={proctoring} />}
 
         {/* Abort / Exit Challenge Confirmation Modal */}
@@ -395,7 +401,7 @@ export default function ClashMatchPage() {
                   {questions.map((q, idx) => (
                     <button
                       key={q.id}
-                      onClick={() => handleQuestionSwitch(idx)}
+                      onClick={() => selectQuestion(idx)}
                       className="btn-press"
                       style={{
                         padding: "6px 14px",
@@ -493,10 +499,10 @@ export default function ClashMatchPage() {
             <div style={{ width: `${100 - leftWidthPct}%`, height: "100%", paddingLeft: 8 }}>
               {currentQ && (
                 <CodeCompilerSandbox
+                  key={currentQ.id}
                   initialLanguage="javascript"
                   defaultCode={answers[currentQ.id] || ""}
                   onCodeChange={(newCode) => handleAnswerChange(currentQ.id, newCode)}
-                  onSubmitSolution={(newCode) => handleAnswerChange(currentQ.id, newCode)}
                 />
               )}
             </div>

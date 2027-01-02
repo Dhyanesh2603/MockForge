@@ -1,3 +1,4 @@
+import limitAiRequests from "../middleware/limitAiRequests.js";
 import express from "express";
 import authMiddleware from "../middleware/authMiddleware.js";
 import {
@@ -9,7 +10,7 @@ import {
 
 const router = express.Router();
 
-router.post("/create", authMiddleware, createClashRoom);
+router.post("/create", authMiddleware, limitAiRequests, createClashRoom);
 router.get("/:roomCode", authMiddleware, getClashRoomDetails);
 router.post("/:roomCode/submit", authMiddleware, submitClashAnswers);
 router.get("/:roomCode/result", authMiddleware, getClashMatchResult);

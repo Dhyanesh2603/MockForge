@@ -1,6 +1,6 @@
 # MockForge
 
-Technical interview simulator, browser-based multi-language code sandbox, and real-time 1v1 multiplayer coding competition platform.
+Technical interview simulator, browser-based JavaScript runner, and real-time 1v1 multiplayer coding competition platform.
 
 ## Overview
 
@@ -50,7 +50,7 @@ MockForge combines LLM-driven adaptive questioning (NVIDIA NIM / Meta LLaMA 3.1)
 - Evaluates both submissions in parallel for correctness, time/space complexity, and cumulative score.
 
 ### 3. In-Browser Code Sandbox
-- Supports JavaScript (ES6+), Python 3.11, Java 21, and C++ 20 with custom `stdin` input, public and hidden test suites, and asymptotic Big-O time/space complexity estimation.
+- Runs JavaScript with custom `stdin` in an isolated browser worker with a time limit. Coding Arena scores public sample tests. Python, Java, and C++ are available for editing. Coding Clash uses AI code review.
 
 ### 4. Proctoring & Telemetry (Forge Guard)
 - **Audio**: 512-point Web Audio API FFT isolating the 300 Hz–3400 Hz speech band, 25-frame ambient noise calibration (40th percentile baseline), transient burst detection (>40 units above baseline), and automatic suppression during active voice dictation.
@@ -69,7 +69,7 @@ MockForge combines LLM-driven adaptive questioning (NVIDIA NIM / Meta LLaMA 3.1)
 
 ## Database Schema
 
-PostgreSQL tables (managed in `server/src/sql/`):
+Run `npm run migrate` from `server/` before starting the API or deploying this update. PostgreSQL tables are defined in `server/src/sql/`.
 - `interviews`, `interview_questions`, `interview_answers`, `interview_results` (with `evaluation_data JSONB`)
 - `clash_rooms`, `clash_questions`, `clash_participants`, `clash_answers`, `clash_results`
 
@@ -84,8 +84,8 @@ All protected routes require `Authorization: Bearer <FIREBASE_ID_TOKEN>`.
 | Interviews | `GET` | `/api/interviews/:id` | Fetch session metadata, questions, and answers |
 | Interviews | `POST` | `/api/interviews/adaptive/next` | Generate next adaptive follow-up question |
 | Interviews | `POST` | `/api/interviews/adaptive/evaluate` | Generate SWOT and rubric report |
-| Interviews | `POST` | `/api/interviews/coding/generate` | Generate coding problem with public/hidden tests |
-| Interviews | `GET` | `/api/interviews/analytics/history` | Fetch WPM, filler word, and pass-rate trends |
+| Interviews | `POST` | `/api/interviews/coding/generate` | Generate coding problems with public sample tests |
+| Interviews | `GET` | `/api/interviews/analytics/history` | Fetch the signed-in user’s saved interview scores |
 | Answers | `POST` | `/api/answers` | Submit or update an answer |
 | Results | `POST` | `/api/results/evaluate/:interviewId` | Run AI evaluation and persist results |
 | Results | `GET` | `/api/results/:interviewId` | Fetch saved evaluation report |
@@ -96,15 +96,17 @@ All protected routes require `Authorization: Bearer <FIREBASE_ID_TOKEN>`.
 
 ## WebSocket Protocol (`/clash`)
 
+Connect to the `/clash` namespace with a Firebase ID token in `auth.token`. The server derives player identity from the verified token.
+
 | Event | Direction | Payload | Purpose |
 | :--- | :--- | :--- | :--- |
-| `join_room` | Client -> Server | `{ roomCode, userId, userName, userPicture }` | Join room and register participant |
+| `join_room` | Client -> Server | `{ roomCode }` | Join room and register participant |
 | `room_updated` | Server -> Client | `{ room, participants, questions }` | Broadcast updated room and roster state |
-| `toggle_ready` | Client -> Server | `{ roomCode, userId, ready }` | Toggle readiness; starts match when all ready |
-| `match_started` | Server -> Client | `{ startTime, questions, durationSeconds }` | Trigger 3-second countdown and match timer |
-| `update_progress` | Client -> Server | `{ roomCode, userId, questionIndex }` | Report local question index |
+| `toggle_ready` | Client -> Server | `{ roomCode, ready }` | Toggle readiness; starts match when all ready |
+| `match_started` | Server -> Client | `{ questions, durationSeconds, matchType }` | Trigger 3-second countdown and match timer |
+| `update_progress` | Client -> Server | `{ roomCode, questionIndex }` | Report local question index |
 | `opponent_progress` | Server -> Client | `{ userId, questionIndex }` | Broadcast opponent question index |
-| `submit_answers` | Client -> Server | `{ roomCode, userId, answers }` | Submit answers; triggers evaluation when all done |
+| `submit_answers` | Client -> Server | `{ roomCode, answers }` | Submit answers; triggers evaluation when all done |
 | `participant_submitted` | Server -> Client | `{ userId, participants }` | Notify room of participant submission |
 | `evaluating_match` | Server -> Client | `{ message }` | Indicate parallel evaluation in progress |
 | `match_completed` | Server -> Client | `{ result }` | Deliver scores, critiques, and winner |
@@ -138,12 +140,14 @@ Create `server/.env`:
 ```env
 PORT=5000
 DATABASE_URL=postgresql://username:password@localhost:5432/mockforge
+# For hosted PostgreSQL, use ?sslmode=verify-full. Set DATABASE_CA_CERT for a private CA.
 NVIDIA_API_KEY=your_nvidia_nim_api_key
 NVIDIA_MODEL=meta/llama-3.1-70b-instruct
 FIREBASE_PROJECT_ID=your_firebase_project_id
 ```
 
 ```bash
+npm run migrate
 npm run dev
 ```
 

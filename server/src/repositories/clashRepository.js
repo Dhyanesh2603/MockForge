@@ -9,13 +9,13 @@ export const createClashRoomInDb = async ({
   numQuestions,
   proctored = true,
   matchType = "interview",
-}) => {
+}, db = pool) => {
   const query = `
     INSERT INTO clash_rooms (room_code, host_user_id, role, tech_stack, difficulty, num_questions, proctored, match_type)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     RETURNING *
   `;
-  const res = await pool.query(query, [
+  const res = await db.query(query, [
     roomCode,
     hostUserId,
     role,
@@ -28,7 +28,7 @@ export const createClashRoomInDb = async ({
   return res.rows[0];
 };
 
-export const saveClashQuestions = async (roomCode, questions) => {
+export const saveClashQuestions = async (roomCode, questions, db = pool) => {
   const inserted = [];
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
@@ -41,7 +41,7 @@ export const saveClashQuestions = async (roomCode, questions) => {
       qText = String(q || `Question ${i + 1}`);
     }
 
-    const res = await pool.query(
+    const res = await db.query(
       `INSERT INTO clash_questions (room_code, question_text, order_index)
        VALUES ($1, $2, $3) RETURNING *`,
       [roomCode, qText, i + 1]
@@ -51,13 +51,13 @@ export const saveClashQuestions = async (roomCode, questions) => {
   return inserted;
 };
 
-export const getClashRoomByCode = async (roomCode) => {
-  const res = await pool.query(`SELECT * FROM clash_rooms WHERE room_code = $1`, [roomCode]);
+export const getClashRoomByCode = async (roomCode, db = pool) => {
+  const res = await db.query(`SELECT * FROM clash_rooms WHERE room_code = $1`, [roomCode]);
   return res.rows[0] || null;
 };
 
-export const getClashQuestions = async (roomCode) => {
-  const res = await pool.query(
+export const getClashQuestions = async (roomCode, db = pool) => {
+  const res = await db.query(
     `SELECT * FROM clash_questions WHERE room_code = $1 ORDER BY order_index ASC`,
     [roomCode]
   );
@@ -65,7 +65,8 @@ export const getClashQuestions = async (roomCode) => {
     try {
       if (typeof row.question_text === "string" && (row.question_text.startsWith("{") || row.question_text.startsWith("["))) {
         const parsed = JSON.parse(row.question_text);
-        return { ...parsed, db_id: row.id };
+        const { hiddenTestCases, ...question } = parsed;
+        return { ...question, question_text: question.description, id: row.id };
       }
     } catch (e) {}
     return row;
@@ -78,17 +79,16 @@ export const addOrUpdateParticipant = async ({
   userName,
   userPicture,
   status = "joined",
-}) => {
+}, db = pool) => {
   const query = `
     INSERT INTO clash_participants (room_code, user_id, user_name, user_picture, status)
     VALUES ($1, $2, $3, $4, $5)
     ON CONFLICT (room_code, user_id)
     DO UPDATE SET user_name = EXCLUDED.user_name,
-                  user_picture = EXCLUDED.user_picture,
-                  status = EXCLUDED.status
+                  user_picture = EXCLUDED.user_picture
     RETURNING *
   `;
-  const res = await pool.query(query, [
+  const res = await db.query(query, [
     roomCode,
     userId,
     userName || "Anonymous",
@@ -98,38 +98,38 @@ export const addOrUpdateParticipant = async ({
   return res.rows[0];
 };
 
-export const getClashParticipants = async (roomCode) => {
-  const res = await pool.query(
+export const getClashParticipants = async (roomCode, db = pool) => {
+  const res = await db.query(
     `SELECT * FROM clash_participants WHERE room_code = $1 ORDER BY joined_at ASC`,
     [roomCode]
   );
   return res.rows;
 };
 
-export const updateParticipantStatus = async (roomCode, userId, status) => {
-  const res = await pool.query(
+export const updateParticipantStatus = async (roomCode, userId, status, db = pool) => {
+  const res = await db.query(
     `UPDATE clash_participants SET status = $1 WHERE room_code = $2 AND user_id = $3 RETURNING *`,
     [status, roomCode, userId]
   );
   return res.rows[0];
 };
 
-export const updateParticipantProgress = async (roomCode, userId, questionIndex) => {
-  await pool.query(
+export const updateParticipantProgress = async (roomCode, userId, questionIndex, db = pool) => {
+  await db.query(
     `UPDATE clash_participants SET current_question_index = $1 WHERE room_code = $2 AND user_id = $3`,
     [questionIndex, roomCode, userId]
   );
 };
 
-export const updateClashRoomStatus = async (roomCode, status) => {
-  const res = await pool.query(
+export const updateClashRoomStatus = async (roomCode, status, db = pool) => {
+  const res = await db.query(
     `UPDATE clash_rooms SET status = $1 WHERE room_code = $2 RETURNING *`,
     [status, roomCode]
   );
   return res.rows[0];
 };
 
-export const saveClashAnswer = async ({ roomCode, userId, questionId, answerText }) => {
+export const saveClashAnswer = async ({ roomCode, userId, questionId, answerText }, db = pool) => {
   const query = `
     INSERT INTO clash_answers (room_code, user_id, question_id, answer_text)
     VALUES ($1, $2, $3, $4)
@@ -137,19 +137,19 @@ export const saveClashAnswer = async ({ roomCode, userId, questionId, answerText
     DO UPDATE SET answer_text = EXCLUDED.answer_text, submitted_at = NOW()
     RETURNING *
   `;
-  const res = await pool.query(query, [roomCode, userId, questionId, answerText]);
+  const res = await db.query(query, [roomCode, userId, questionId, answerText]);
   return res.rows[0];
 };
 
-export const getClashAnswersByRoom = async (roomCode) => {
-  const res = await pool.query(
+export const getClashAnswersByRoom = async (roomCode, db = pool) => {
+  const res = await db.query(
     `SELECT * FROM clash_answers WHERE room_code = $1`,
     [roomCode]
   );
   return res.rows;
 };
 
-export const saveClashResult = async ({ roomCode, winnerUserId, evaluationData }) => {
+export const saveClashResult = async ({ roomCode, winnerUserId, evaluationData }, db = pool) => {
   const query = `
     INSERT INTO clash_results (room_code, winner_user_id, evaluation_data)
     VALUES ($1, $2, $3)
@@ -159,7 +159,7 @@ export const saveClashResult = async ({ roomCode, winnerUserId, evaluationData }
                   created_at = NOW()
     RETURNING *
   `;
-  const res = await pool.query(query, [
+  const res = await db.query(query, [
     roomCode,
     winnerUserId,
     JSON.stringify(evaluationData),
@@ -167,7 +167,7 @@ export const saveClashResult = async ({ roomCode, winnerUserId, evaluationData }
   return res.rows[0];
 };
 
-export const getClashResult = async (roomCode) => {
-  const res = await pool.query(`SELECT * FROM clash_results WHERE room_code = $1`, [roomCode]);
+export const getClashResult = async (roomCode, db = pool) => {
+  const res = await db.query(`SELECT * FROM clash_results WHERE room_code = $1`, [roomCode]);
   return res.rows[0] || null;
 };
