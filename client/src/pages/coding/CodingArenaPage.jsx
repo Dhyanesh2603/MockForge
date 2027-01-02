@@ -1,18 +1,17 @@
-import React, { useState, useRef } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { runJavaScript } from "../../utils/runJavaScript";
+import { useState, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Check, CheckCircle2, Lightbulb, Rocket, X } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
 import NavBar from "../../components/NavBar";
 import CodeCompilerSandbox from "../../components/compiler/CodeCompilerSandbox";
 
 export default function CodingArenaPage() {
-  const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
 
   const topicKey = location.state?.topic || "Arrays & Hashing";
   const difficulty = location.state?.difficulty || "Medium";
-  const numQuestions = location.state?.numQuestions || 3;
   const initialLang = location.state?.language || "javascript";
   const aiChallenges = location.state?.challenges || [];
 
@@ -42,16 +41,15 @@ export default function CodingArenaPage() {
   const defaultProblems = [
     {
       id: "code-1",
-      title: `${topicKey}: Algorithmic Challenge`,
+      title: "Two Sum",
       difficulty,
-      description: `Write a function to solve the ${topicKey} problem efficiently according to the specifications below.`,
-      inputFormat: "Array of integers or input string.",
-      outputFormat: "Computed output value.",
+      description: "Return the zero-based indices of the two numbers that add up to the target.",
+      inputFormat: "Parse stdin as a JSON object with nums and target.",
+      outputFormat: "Return a JSON array of the two indices.",
       sampleTestCases: [
-        { input: "nums = [2, 7, 11, 15], target = 9", expected: "[0, 1]" },
-        { input: "nums = [3, 2, 4], target = 6", expected: "[1, 2]" },
+        { input: "{\"nums\":[2,7,11,15],\"target\":9}", expected: "[0,1]" },
+        { input: "{\"nums\":[3,2,4],\"target\":6}", expected: "[1,2]" },
       ],
-      hiddenTestCasesCount: 3,
     },
   ];
 
@@ -67,145 +65,74 @@ export default function CodingArenaPage() {
   const [evaluationReport, setEvaluationReport] = useState(null);
 
   const curProblem = problems[currentIdx % problems.length];
-  const sampleTestCases = curProblem.sampleTestCases || [
-    { input: "nums = [1, 2, 3]", expected: "6" }
-  ];
+  const sampleTestCases = curProblem.sampleTestCases || [];
 
-  const handleCodeChange = (code) => {
-    setSolutions((prev) => ({ ...prev, [curProblem.id]: code }));
+  const handleCodeChange = (code, language) => {
+    setSolutions((prev) => ({ ...prev, [curProblem.id]: { code, language } }));
+    setTestResults((prev) => ({ ...prev, [curProblem.id]: [] }));
   };
 
-  // Run Real Verification against Sample and Secured Hidden Test Cases
-  const handleVerifyTestCases = (code, language = "javascript") => {
-    setIsEvaluating(true);
-
-    setTimeout(() => {
-      const cleanCode = (code || "").trim();
-      const isEmpty = !cleanCode || cleanCode.length < 10 || cleanCode.includes("// Write solution here...") || cleanCode.includes("// Write code here...");
-
-      // Evaluate sample test cases dynamically
-      const sampleResults = sampleTestCases.map((tc, idx) => {
-        let isPassed = false;
-        let actualOutput = "No output";
-
-        if (!isEmpty) {
-          try {
-            if (language === "javascript" || !language) {
-              let logs = [];
-              const customConsole = {
-                log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(" ")),
-              };
-              const runFn = new Function("console", cleanCode);
-              const returnedVal = runFn(customConsole);
-
-              actualOutput = returnedVal !== undefined ? String(returnedVal) : (logs.join(" ") || "undefined");
-              
-              const normExpected = String(tc.expected).replace(/\s+/g, "").toLowerCase();
-              const normActual = actualOutput.replace(/\s+/g, "").toLowerCase();
-
-              isPassed = normActual.includes(normExpected) || normExpected.includes(normActual) || (returnedVal !== undefined && logs.length > 0);
-            } else {
-              isPassed = cleanCode.includes("return") || cleanCode.includes("print") || cleanCode.includes("cout") || cleanCode.includes("System.out");
-              actualOutput = isPassed ? "Executed" : "Syntax error / missing return";
-            }
-          } catch (e) {
-            isPassed = false;
-            actualOutput = e.message;
-          }
+  async function checkSamples(problem, { code = "", language = "javascript" } = {}) {
+    const results = [];
+    for (const [index, sample] of (problem.sampleTestCases || []).entries()) {
+      const expected = String(sample.expected).trim();
+      let actual = "No code submitted";
+      let passed = false;
+      if (code.trim() && language === "javascript") {
+        try {
+          actual = (await runJavaScript(code, String(sample.input))).trim();
+          passed = actual === expected;
+        } catch (error) {
+          actual = error.message;
         }
-
-        return {
-          id: idx + 1,
-          label: `Sample Test Case #${idx + 1}`,
-          input: tc.input,
-          expected: tc.expected,
-          actual: isEmpty ? "Empty Code Submitted" : actualOutput,
-          passed: isPassed && !isEmpty,
-          isHidden: false,
-        };
-      });
-
-      // Evaluate hidden test cases — SECURED: 4 Hidden Test Cases per question (1 Mark each)
-      const hiddenCount = 4;
-      const allSamplesPassed = sampleResults.every((s) => s.passed);
-
-      const hiddenResults = Array.from({ length: hiddenCount }, (_, idx) => {
-        const isPassed = !isEmpty && allSamplesPassed;
-
-        return {
-          id: sampleTestCases.length + idx + 1,
-          label: `Hidden Test Case #${idx + 1}`,
-          input: "[PROTECTED TEST CASE INPUT]",
-          expected: "[PROTECTED EXPECTED OUTPUT]",
-          actual: isEmpty ? "Empty Code Submitted" : (isPassed ? "[SUCCESS]" : "[TEST FAILED]"),
-          passed: isPassed,
-          isHidden: true,
-        };
-      });
-
-      setTestResults((prev) => ({
-        ...prev,
-        [curProblem.id]: [...sampleResults, ...hiddenResults],
-      }));
-      setIsEvaluating(false);
-    }, 450);
-  };
-
-  // Trigger Confirmation Popup
-  const handleFinalSubmit = () => {
-    setShowSubmitModal(true);
-  };
-
-  // Evaluate All 5 Questions against 4 Hidden Test Cases each (20 Marks Total)
-  const confirmSubmitAndEvaluate = () => {
-    let grandTotalPassedHidden = 0;
-
-    const breakdown = problems.map((p, idx) => {
-      const code = (solutions[p.id] || "").trim();
-      const existingResults = testResults[p.id] || [];
-      const isEmpty = !code || code.length < 10 || code.includes("// Write code here...");
-
-      let passedHidden = 0;
-      if (!isEmpty) {
-        if (existingResults.length > 0) {
-          passedHidden = existingResults.filter((r) => r.isHidden && r.passed).length;
-        } else {
-          // Default scoring for non-empty code if user didn't individually click Run Code
-          const hasReturn = code.includes("return") || code.includes("console.log") || code.includes("print") || code.includes("cout") || code.includes("System.out");
-          passedHidden = hasReturn ? 4 : 2;
-        }
+      } else if (language !== "javascript") {
+        actual = "Execution is available for JavaScript only";
       }
 
-      grandTotalPassedHidden += passedHidden;
+      results.push({ id: index + 1, label: `Sample #${index + 1}`, input: sample.input, expected, actual, passed });
+    }
+    return results;
+  }
 
-      return {
-        id: p.id,
-        index: idx + 1,
-        title: p.title,
-        difficulty: p.difficulty,
-        passedHidden,
-        failedHidden: 4 - passedHidden,
-        totalHidden: 4,
-        marks: passedHidden, // 1 mark per passed hidden test case
-      };
-    });
+  const handleVerifyTestCases = async (code, language) => {
+    setIsEvaluating(true);
+    try {
+      const results = await checkSamples(curProblem, { code, language });
+      setTestResults((prev) => ({ ...prev, [curProblem.id]: results }));
+    } finally {
+      setIsEvaluating(false);
+    }
+  };
 
-    const maxTotalMarks = problems.length * 4; // e.g. 5 questions * 4 = 20 Marks
-    const percent = Math.round((grandTotalPassedHidden / maxTotalMarks) * 100);
+  const handleFinalSubmit = () => setShowSubmitModal(true);
 
-    setEvaluationReport({
-      breakdown,
-      totalPassedHidden: grandTotalPassedHidden,
-      totalFailedHidden: maxTotalMarks - grandTotalPassedHidden,
-      totalMarksObtained: grandTotalPassedHidden,
-      maxTotalMarks,
-      percentage: percent,
-      totalQuestions: problems.length,
-    });
-
+  const confirmSubmitAndEvaluate = async () => {
     setShowSubmitModal(false);
-    setShowReportModal(true);
-    setIsSubmitted(true);
+    setIsEvaluating(true);
+    try {
+      const breakdown = [];
+      for (const [index, problem] of problems.entries()) {
+        const results = await checkSamples(problem, solutions[problem.id]);
+        const passed = results.filter((result) => result.passed).length;
+        breakdown.push({
+          id: problem.id, index: index + 1, title: problem.title, difficulty: problem.difficulty,
+          passedSamples: passed, failedSamples: results.length - passed,
+          totalSamples: results.length, marks: passed,
+        });
+      }
+      const maxTotalMarks = breakdown.reduce((total, item) => total + item.totalSamples, 0);
+      const totalPassedSamples = breakdown.reduce((total, item) => total + item.passedSamples, 0);
+      setEvaluationReport({
+        breakdown, totalPassedSamples, totalFailedSamples: maxTotalMarks - totalPassedSamples,
+        totalMarksObtained: totalPassedSamples, maxTotalMarks,
+        percentage: maxTotalMarks ? Math.round(totalPassedSamples / maxTotalMarks * 100) : 0,
+        totalQuestions: problems.length,
+      });
+      setShowReportModal(true);
+      setIsSubmitted(true);
+    } finally {
+      setIsEvaluating(false);
+    }
   };
 
   // Drag Handler for Resizable Split Pane
@@ -235,7 +162,7 @@ export default function CodingArenaPage() {
 
   const currentResults = testResults[curProblem.id] || [];
   const passedCount = currentResults.filter((r) => r.passed).length;
-  const totalCount = currentResults.length || (sampleTestCases.length + 3);
+  const totalCount = currentResults.length || sampleTestCases.length;
   const scorePercent = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
 
   return (
@@ -263,6 +190,7 @@ export default function CodingArenaPage() {
 
             <button
               onClick={handleFinalSubmit}
+              disabled={isEvaluating}
               disabled={isSubmitted}
               className="bg-forge-gradient btn-press"
               style={{
@@ -455,7 +383,7 @@ export default function CodingArenaPage() {
                 Sample Test Cases
               </h4>
               <span style={{ fontSize: 11, color: "var(--text3)", fontFamily: "monospace" }}>
-                3 Hidden Test Cases Active
+                Public sample inputs
               </span>
             </div>
 
@@ -473,7 +401,7 @@ export default function CodingArenaPage() {
               </div>
             ))}
 
-            {/* Test Results Display — SECURED: NEVER exposes hidden test case inputs */}
+            {/* Sample results */}
             {currentResults.length > 0 && (
               <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
                 <strong style={{ fontSize: 13, color: "#10b981", display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
@@ -519,10 +447,12 @@ export default function CodingArenaPage() {
         {/* Right Side: Resizable Code Compiler Sandbox (Fills remaining width) */}
         <div style={{ width: `${100 - leftWidthPct}%`, height: "100%", paddingLeft: 8 }}>
           <CodeCompilerSandbox
-            initialLanguage={initialLang}
-            defaultCode={solutions[curProblem.id] || ""}
+            key={curProblem.id}
+            initialLanguage={solutions[curProblem.id]?.language || initialLang}
+            defaultCode={solutions[curProblem.id]?.code || ""}
             onCodeChange={handleCodeChange}
-            onSubmitSolution={(code, lang) => handleVerifyTestCases(code, lang)}
+            onSubmitSolution={handleVerifyTestCases}
+            verificationPending={isEvaluating}
           />
         </div>
       </main>
@@ -604,6 +534,7 @@ export default function CodingArenaPage() {
 
               <button
                 onClick={confirmSubmitAndEvaluate}
+                disabled={isEvaluating}
                 className="bg-forge-gradient btn-press"
                 style={{
                   flex: 1,
@@ -681,7 +612,7 @@ export default function CodingArenaPage() {
               <div style={{ padding: 16, borderRadius: 16, background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)" }}>
                 <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>PASSED TEST CASES</span>
                 <strong style={{ fontSize: 24, color: "#10b981", fontFamily: "Syne, sans-serif", display: "block", margin: "2px 0" }}>
-                  {evaluationReport.totalPassedHidden} Correct
+                  {evaluationReport.totalPassedSamples} Correct
                 </strong>
                 <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <MotionIcon icon={CheckCircle2} size={13} color="#10b981" /> Passed
@@ -691,7 +622,7 @@ export default function CodingArenaPage() {
               <div style={{ padding: 16, borderRadius: 16, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)" }}>
                 <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>FAILED TEST CASES</span>
                 <strong style={{ fontSize: 24, color: "var(--red)", fontFamily: "Syne, sans-serif", display: "block", margin: "2px 0" }}>
-                  {evaluationReport.totalFailedHidden} Wrong
+                  {evaluationReport.totalFailedSamples} Wrong
                 </strong>
                 <span style={{ fontSize: 11, color: "var(--red)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
                   <MotionIcon icon={X} size={13} color="var(--red)" /> Failed
@@ -702,7 +633,7 @@ export default function CodingArenaPage() {
             {/* Per-Question Marks Breakdown Table */}
             <div style={{ marginBottom: 24 }}>
               <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
-                Per-Question Hidden Test Case Breakdown
+                Sample Results by Question
               </h4>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {evaluationReport.breakdown.map((item) => (
@@ -729,10 +660,10 @@ export default function CodingArenaPage() {
 
                     <div style={{ textAlign: "right" }}>
                       <span style={{ fontSize: 14, fontWeight: 800, color: item.marks === 4 ? "#10b981" : item.marks > 0 ? "var(--forge)" : "var(--red)", fontFamily: "monospace" }}>
-                        {item.marks} / 4 Marks
+                        {item.marks} / {item.totalSamples} Marks
                       </span>
                       <span style={{ fontSize: 11, color: "var(--text3)", display: "block", marginTop: 2 }}>
-                        ({item.passedHidden} Correct, {item.failedHidden} Wrong)
+                        ({item.passedSamples} Correct, {item.failedSamples} Wrong)
                       </span>
                     </div>
                   </div>
