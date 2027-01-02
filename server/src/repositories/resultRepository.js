@@ -1,14 +1,5 @@
 import pool from "../config/db.js";
 
-// Ensure the evaluation_data column exists (runs once on import)
-pool.query(`
-  ALTER TABLE interview_results
-  ADD COLUMN IF NOT EXISTS evaluation_data JSONB DEFAULT '{}'
-`).catch((err) => {
-  // Ignore if the column already exists or table doesn't exist yet
-  console.warn("evaluation_data column check:", err.message);
-});
-
 export const saveInterviewResult =
   async ({
     interviewId,
@@ -92,4 +83,4 @@ export const getInterviewResult =
     );
 
     return result.rows[0];
-  };
+  };
