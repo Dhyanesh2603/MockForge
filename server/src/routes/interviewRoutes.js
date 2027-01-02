@@ -1,4 +1,5 @@
 import limitAiRequests from "../middleware/limitAiRequests.js";
+import { getScoreHistory } from "../repositories/resultRepository.js";
 import express from "express";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -74,46 +75,9 @@ router.post("/adaptive/evaluate", authMiddleware, limitAiRequests, async (req, r
   }
 });
 
-// GET /analytics/history — Candidate speech, integrity, and coding trend metrics
 router.get("/analytics/history", authMiddleware, async (req, res) => {
-  try {
-    const analytics = {
-      wpmTrend: [
-        { date: "Jul 26", wpm: 120 },
-        { date: "Jul 28", wpm: 132 },
-        { date: "Jul 30", wpm: 138 },
-        { date: "Aug 01", wpm: 145 },
-      ],
-      fillerWordsTrend: [
-        { date: "Jul 26", fillers: 14 },
-        { date: "Jul 28", fillers: 9 },
-        { date: "Jul 30", fillers: 5 },
-        { date: "Aug 01", fillers: 2 },
-      ],
-      confidenceTrend: [
-        { date: "Jul 26", score: 72 },
-        { date: "Jul 28", score: 80 },
-        { date: "Jul 30", score: 86 },
-        { date: "Aug 01", score: 92 },
-      ],
-      eyeContactTrend: [
-        { date: "Jul 26", score: 88 },
-        { date: "Jul 28", score: 91 },
-        { date: "Jul 30", score: 95 },
-        { date: "Aug 01", score: 98 },
-      ],
-      codingPassTrend: [
-        { date: "Jul 26", passRate: 50 },
-        { date: "Jul 28", passRate: 75 },
-        { date: "Jul 30", passRate: 88 },
-        { date: "Aug 01", passRate: 100 },
-      ],
-    };
-    res.json({ success: true, analytics });
-  } catch (err) {
-    console.error("Analytics history error:", err);
-    res.status(500).json({ error: "Failed to fetch analytics history." });
-  }
+  const sessions = await getScoreHistory(req.user.uid);
+  res.json({ success: true, analytics: { sessions } });
 });
 
 router.get(

@@ -84,3 +84,13 @@ export const getInterviewResult =
 
     return result.rows[0];
   };
+
+export async function getScoreHistory(userId) {
+  const { rows } = await pool.query(
+    `SELECT r.interview_id, r.created_at, r.overall_score, i.role
+     FROM interview_results r JOIN interviews i ON i.id = r.interview_id
+     WHERE i.user_id = $1 ORDER BY r.created_at DESC LIMIT 50`,
+    [userId]
+  );
+  return rows;
+}
