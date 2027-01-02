@@ -3,6 +3,10 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+for (const name of ["FIREBASE_PROJECT_ID", "FIREBASE_CLIENT_EMAIL", "FIREBASE_PRIVATE_KEY"]) {
+  if (!process.env[name]) throw new Error(`Missing required environment variable: ${name}`);
+}
+
 const firebaseAdminConfig = {
   credential: admin.credential.cert({
     projectId: process.env.FIREBASE_PROJECT_ID,
