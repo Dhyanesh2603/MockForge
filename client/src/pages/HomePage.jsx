@@ -208,7 +208,7 @@ export default function HomePage() {
 
           {/* Subtitle */}
           <p className="reveal d1" style={{ fontSize: 18, color: "var(--text2)", maxWidth: 740, margin: "0 auto 40px", lineHeight: 1.6 }}>
-            Practice hands-free AI mock interviews, solve dynamic coding challenges with secured hidden test cases, and evaluate candidate integrity with browser AI computer vision.
+            Practice hands-free AI mock interviews, solve dynamic coding challenges against public sample tests, and evaluate candidate integrity with browser AI computer vision.
           </p>
 
           {/* Hero CTAs */}
@@ -518,29 +518,29 @@ export default function HomePage() {
                 <div>
                   <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-cyan)", fontFamily: "monospace" }}>03. AI CODING ARENA</span>
                   <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 24, fontWeight: 800, margin: "8px 0 14px", color: "var(--text)" }}>
-                    Custom Topics & Secured Hidden Test Cases
+                    Coding Practice on Custom Topics
                   </h3>
                   <p style={{ fontSize: 14, color: "var(--text2)", lineHeight: 1.7, margin: "0 0 20px" }}>
-                    Type ANY custom coding subject. AI generates problem statements with sample test cases and secured hidden test cases across JS, Python, C++, and Java.
+                    Type ANY custom coding subject. AI generates coding problems with public sample tests you can run in JavaScript.
                   </p>
                   <div style={{ display: "flex", gap: 10 }}>
                     <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 999, background: "rgba(6,182,212,0.12)", color: "var(--accent-cyan)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
                       <MotionIcon icon={Check} size={13} color="var(--accent-cyan)" /> Any Custom Subject
                     </span>
                     <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 999, background: "rgba(16,185,129,0.12)", color: "#10b981", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-                      <MotionIcon icon={Lock} size={13} color="#10b981" /> Secured Hidden Test Cases
+                      <MotionIcon icon={Lock} size={13} color="#10b981" /> Public Sample Tests
                     </span>
                   </div>
                 </div>
                 <div style={{ padding: 20, borderRadius: 18, background: "var(--bg3)", border: "1px solid var(--border)", fontFamily: "monospace", fontSize: 12 }}>
-                  <div style={{ color: "#94a3b8", marginBottom: 8 }}>// JS / Python / C++ / Java Compiler</div>
+                  <div style={{ color: "#94a3b8", marginBottom: 8 }}>// JavaScript Runner</div>
                   <div style={{ color: "#38bdf8" }}>function twoSum(nums, target) &#123;</div>
                   <div style={{ color: "#e2e8f0", paddingLeft: 16 }}>const map = new Map();</div>
                   <div style={{ color: "#34d399", paddingLeft: 16 }}>// Run Verification...</div>
                   <div style={{ color: "#38bdf8" }}>&#125;</div>
                   <div style={{ marginTop: 12, padding: 8, borderRadius: 8, background: "rgba(16,185,129,0.15)", color: "#34d399", fontWeight: 700 }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MotionIcon icon={Check} size={13} color="#34d399" /> Sample Test #1: PASSED (0.02s)</span><br />
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MotionIcon icon={Lock} size={13} color="#34d399" /> Hidden Test #1: PASSED (0.01s)</span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MotionIcon icon={Lock} size={13} color="#34d399" /> Sample Test #1: PASSED</span>
                   </div>
                 </div>
               </div>
@@ -618,7 +618,7 @@ export default function HomePage() {
             {[
               { num: "01", title: "Configure Session", desc: "Select target role, stack, or paste your resume to tailor interview questions to your gaps." },
               { num: "02", title: "Enable Voice & Guard", desc: "Turn on AI Voice dictation & Forge Guard Iris proctoring for hands-free practice." },
-              { num: "03", title: "Complete Interview", desc: "Answer technical questions or solve coding problems in the multi-language compiler." },
+              { num: "03", title: "Complete Interview", desc: "Answer technical questions or solve coding problems in the JavaScript runner." },
               { num: "04", title: "Get AI Evaluation", desc: "Receive immediate per-question AI feedback, speech analytics, and proctoring timeline." },
             ].map((step, idx) => (
               <div key={idx} className={`glass reveal-scale d${idx + 1}`} style={{ borderRadius: 20, padding: 28, border: "1px solid var(--border)" }}>
@@ -652,7 +652,7 @@ export default function HomePage() {
             {[
               { q: "How does the AI Voice Interviewer work?", a: "The AI Voice Interviewer uses the browser's Web Speech API. Natural AI text-to-speech reads questions aloud, and Speech-to-Text dictation transcribes your spoken answers directly into your response box in real-time." },
               { q: "How does Forge Guard Proctoring detect violations?", a: "Forge Guard runs client-side using Google MediaPipe Tasks Vision. It tracks 478 3D facial landmarks and iris centers to detect eye gaze drift, camera shutter obstruction, light bleaching, and tab switches." },
-              { q: "Are hidden test cases visible in the Coding Arena?", a: "No. Hidden test cases are 100% secured and never rendered in the UI. Code is verified in memory, displaying only Pass/Fail status." },
+              { q: "How does the Coding Arena score solutions?", a: "The JavaScript runner compares your output with the expected output for each public sample." },
               { q: "Can I practice 1v1 Code Clashes with friends?", a: "Yes! Create a 1v1 Clash room code and send it to your friend to start a real-time head-to-head coding battle." },
             ].map((faq, idx) => (
               <div

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Zap, Rocket } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
@@ -95,7 +95,7 @@ export default function CreateCodingRoundPage() {
               Configure AI Coding Practice Round
             </h1>
             <p style={{ color: "var(--text2)", fontSize: 15, maxWidth: 540, margin: "0 auto", lineHeight: 1.6 }}>
-              Type any custom topic or select a domain below. AI will generate dynamic problems with sample test cases and secured hidden test cases.
+              Type any custom topic or select a domain below. AI will generate dynamic problems with public sample tests.
             </p>
           </div>
 
@@ -236,9 +236,9 @@ export default function CreateCodingRoundPage() {
                   }}
                 >
                   <option value="javascript">JavaScript (ES6)</option>
-                  <option value="python">Python 3.11</option>
-                  <option value="cpp">C++ 20 (GCC)</option>
-                  <option value="java">Java 21 (OpenJDK)</option>
+                  <option value="python">Python (editor only)</option>
+                  <option value="cpp">C++ (editor only)</option>
+                  <option value="java">Java (editor only)</option>
                 </select>
               </div>
             </div>

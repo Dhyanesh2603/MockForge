@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+import { runJavaScript } from "../../utils/runJavaScript";
+import { useState, useRef } from "react";
 
 /**
  * CodeCompilerSandbox — Dynamic Multi-Language Sandbox & Custom Input Runner
@@ -7,7 +8,8 @@ export default function CodeCompilerSandbox({
   initialLanguage = "javascript",
   defaultCode = "",
   onCodeChange = () => {},
-  onSubmitSolution = () => {},
+  onSubmitSolution,
+  verificationPending = false,
 }) {
   const [language, setLanguage] = useState(initialLanguage);
   const [code, setCode] = useState(defaultCode !== undefined ? defaultCode : "");
@@ -40,132 +42,25 @@ export default function CodeCompilerSandbox({
     }
   };
 
-  // Dynamic Code Execution Engine
-  const runCode = () => {
-    setIsExecuting(true);
+  const runCode = async () => {
     setActiveConsoleTab("output");
-    setOutput("Compiling & executing code...");
     setTestResults(null);
+    if (!code.trim() || language !== "javascript") {
+      setOutput(language === "javascript" ? "Enter some code first." : "This language supports editing only. Select JavaScript to run code.");
+      return;
+    }
 
-    setTimeout(() => {
-      try {
-        const cleanCode = (code || "").trim();
-        if (!cleanCode) {
-          setOutput("[Info]: Code box is empty. Type your solution in the editor box above and click 'Run Code'.");
-          setTestResults({ passed: false, tests: [{ name: "Code Validation", status: "EMPTY CODE BOX" }] });
-          return;
-        }
-
-        const logs = [];
-        const stdinStr = (customInput || "").trim();
-
-        if (language === "javascript") {
-          const customConsole = {
-            log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(" ")),
-            error: (...args) => logs.push("[ERROR] " + args.join(" ")),
-            warn: (...args) => logs.push("[WARN] " + args.join(" ")),
-          };
-
-          try {
-            const runFn = new Function("console", "stdin", code);
-            runFn(customConsole, stdinStr);
-            setOutput(logs.join("\n") || "Program executed cleanly with 0 exit errors.");
-            setTestResults({ passed: true, tests: [{ name: "JS Execution", status: "PASSED" }] });
-          } catch (err) {
-            setOutput(`Runtime Error: ${err.message}`);
-            setTestResults({ passed: false, tests: [{ name: "JS Execution", status: "ERROR: " + err.message }] });
-          }
-        } else {
-          // Dynamic Transpiler & Evaluator for Java, C++, Python
-          const variableMap = {};
-          if (stdinStr) {
-            variableMap["stdin"] = !isNaN(Number(stdinStr)) ? Number(stdinStr) : stdinStr;
-          }
-
-          // Parse variable declarations (e.g. `int num = 5;` or `num = 5` or `String text = "hello";`)
-          const varRegex = /(?:int|double|float|String|var|let|const)?\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(.+?);?$/gm;
-          let varMatch;
-          while ((varMatch = varRegex.exec(code)) !== null) {
-            const varName = varMatch[1].trim();
-            let varValStr = varMatch[2].trim();
-
-            if (varValStr.includes("Scanner") || varValStr.includes("nextInt") || varValStr.includes("nextLine") || varValStr.includes("input()")) {
-              variableMap[varName] = variableMap["stdin"] !== undefined ? variableMap["stdin"] : 5;
-            } else {
-              varValStr = varValStr.replace(/;$/, "").trim();
-              if (!isNaN(Number(varValStr))) {
-                variableMap[varName] = Number(varValStr);
-              } else if ((varValStr.startsWith('"') && varValStr.endsWith('"')) || (varValStr.startsWith("'") && varValStr.endsWith("'"))) {
-                variableMap[varName] = varValStr.slice(1, -1);
-              } else if (variableMap[varValStr] !== undefined) {
-                variableMap[varName] = variableMap[varValStr];
-              } else {
-                variableMap[varName] = varValStr;
-              }
-            }
-          }
-
-          const printLines = [];
-
-          // Java: System.out.println(...)
-          const javaPrints = [...code.matchAll(/System\.out\.println\s*\((.*?)\);/g)];
-          javaPrints.forEach(m => {
-            let expr = m[1].trim();
-            if (variableMap[expr] !== undefined) {
-              printLines.push(String(variableMap[expr]));
-            } else {
-              try {
-                const keys = Object.keys(variableMap);
-                const vals = Object.values(variableMap);
-                const evalFn = new Function(...keys, `return ${expr};`);
-                printLines.push(String(evalFn(...vals)));
-              } catch (e) {
-                printLines.push(expr.replace(/^["']|["']$/g, ""));
-              }
-            }
-          });
-
-          // C++: cout << ... << endl;
-          const cppPrints = [...code.matchAll(/cout\s*<<\s*(.*?);/g)];
-          cppPrints.forEach(m => {
-            let rawExpr = m[1].replace(/<<\s*endl/g, "").trim();
-            const parts = rawExpr.split("<<").map(p => p.trim());
-            const outParts = parts.map(p => {
-              if (variableMap[p] !== undefined) return variableMap[p];
-              if (p.startsWith('"') && p.endsWith('"')) return p.slice(1, -1);
-              return p;
-            });
-            printLines.push(outParts.join(""));
-          });
-
-          // Python: print(...)
-          if (language === "python") {
-            const pyPrints = [...code.matchAll(/print\s*\((.*?)\)/g)];
-            pyPrints.forEach(m => {
-              let expr = m[1].trim();
-              if (variableMap[expr] !== undefined) {
-                printLines.push(String(variableMap[expr]));
-              } else {
-                printLines.push(expr.replace(/^["']|["']$/g, ""));
-              }
-            });
-          }
-
-          if (printLines.length > 0) {
-            setOutput(`[Build Success]: Compiled cleanly with ${language === "java" ? "javac" : language === "cpp" ? "g++" : "python3"}.\nProgram output:\n${printLines.join("\n")}`);
-            setTestResults({ passed: true, tests: [{ name: "Compilation & Run", status: "PASSED" }] });
-          } else {
-            setOutput(`[Build Success]: Binary compiled cleanly with 0 compilation errors.`);
-            setTestResults({ passed: true, tests: [{ name: "Compilation", status: "PASSED" }] });
-          }
-        }
-      } catch (err) {
-        setOutput(`Compilation/Runtime Error: ${err.message}`);
-        setTestResults({ passed: false, tests: [{ name: "Execution", status: "ERROR: " + err.message }] });
-      } finally {
-        setIsExecuting(false);
-      }
-    }, 250);
+    setIsExecuting(true);
+    setOutput("Running JavaScript...");
+    try {
+      setOutput(await runJavaScript(code, customInput) || "Program finished without output.");
+      setTestResults({ passed: true });
+    } catch (error) {
+      setOutput(error.message);
+      setTestResults({ passed: false });
+    } finally {
+      setIsExecuting(false);
+    }
   };
 
   return (
@@ -220,9 +115,9 @@ export default function CodeCompilerSandbox({
           }}
         >
           <option value="javascript">JavaScript (ES6)</option>
-          <option value="python">Python 3.11</option>
-          <option value="cpp">C++ 20 (GCC)</option>
-          <option value="java">Java 21 (OpenJDK)</option>
+          <option value="python">Python (editor only)</option>
+          <option value="cpp">C++ (editor only)</option>
+          <option value="java">Java (editor only)</option>
         </select>
       </div>
 
@@ -304,7 +199,7 @@ export default function CodeCompilerSandbox({
 
         {testResults && (
           <span style={{ color: testResults.passed ? "var(--green)" : "var(--red)", fontWeight: 800, fontSize: 10, fontFamily: "monospace" }}>
-            {testResults.passed ? "COMPILED CLEANLY" : "ERROR"}
+            {testResults.passed ? "EXECUTED" : "ERROR"}
           </span>
         )}
       </div>
@@ -380,9 +275,10 @@ export default function CodeCompilerSandbox({
           {isExecuting ? "Executing..." : "Run Code"}
         </button>
 
-        <button
+        {onSubmitSolution && <button
           type="button"
           onClick={() => onSubmitSolution(code, language)}
+          disabled={verificationPending || language !== "javascript"}
           className="bg-forge-gradient btn-press"
           style={{
             padding: "8px 22px",
@@ -396,7 +292,7 @@ export default function CodeCompilerSandbox({
           }}
         >
           Submit Code
-        </button>
+        </button>}
       </div>
     </div>
   );
