@@ -15,7 +15,7 @@ const io = new Server(server, {
   },
 });
 
-initClashSocket(io);
+app.set("clashNamespace", initClashSocket(io));
 
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

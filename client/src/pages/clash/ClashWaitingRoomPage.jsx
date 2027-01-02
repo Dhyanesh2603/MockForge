@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Check, Copy, Rocket, Clock, Zap } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
 import { useAuth } from "../../context/AuthContext";
-import { connectClashSocket, getClashSocket } from "../../services/clashSocket";
+import { connectClashSocket, disconnectClashSocket, getClashSocket } from "../../services/clashSocket";
 import api from "../../services/api";
 import NavBar from "../../components/NavBar";
 
@@ -18,6 +18,7 @@ export default function ClashWaitingRoomPage() {
   const [isReady, setIsReady] = useState(false);
   const [copied, setCopied] = useState(false);
   const [countdown, setCountdown] = useState(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [showExitModal, setShowExitModal] = useState(false);
 
@@ -25,6 +26,10 @@ export default function ClashWaitingRoomPage() {
     if (!user || !roomCode) return;
 
     let socket = null;
+    let cancelled = false;
+    let interval;
+    const join = () => socket.emit("join_room", { roomCode });
+    const reportError = ({ message }) => setError(message);
 
     (async () => {
       try {
@@ -33,6 +38,12 @@ export default function ClashWaitingRoomPage() {
           headers: { Authorization: `Bearer ${token}` },
         });
 
+        if (cancelled) return;
+        if (res.data.room.status !== "waiting") {
+          const page = res.data.room.status === "completed" ? "results" : "match";
+          navigate(`/clash/${page}/${roomCode}`, { replace: true });
+          return;
+        }
         setRoom(res.data.room);
         setParticipants(res.data.participants || []);
         setQuestions(res.data.questions || []);
@@ -41,17 +52,22 @@ export default function ClashWaitingRoomPage() {
         // Connect Socket.io
         socket = connectClashSocket();
 
-        socket.emit("join_room", {
-          roomCode,
-          userId: user.uid,
-          userName: user.displayName || user.email?.split("@")[0] || "Candidate",
-          userPicture: user.photoURL || "",
-        });
+        socket.on("connect", join);
+        socket.on("connect_error", reportError);
+        socket.on("clash_error", reportError);
 
         socket.on("room_updated", (data) => {
-          if (data.room) setRoom(data.room);
+          if (data.room?.room_code !== roomCode) return;
+          setRoom(data.room);
           if (data.participants) setParticipants(data.participants);
           if (data.questions) setQuestions(data.questions);
+          if (data.room.status === "completed") navigate(`/clash/results/${roomCode}`, { replace: true });
+          if (data.room.status === "in_progress" && data.questions?.length) {
+            navigate(`/clash/match/${roomCode}`, { replace: true, state: {
+              questions: data.questions, durationSeconds: data.questions.length * 180,
+              matchType: data.room.match_type, proctored: data.room.proctored,
+            } });
+          }
 
           // Find current user ready state
           const me = data.participants?.find((p) => String(p.user_id) === String(user.uid));
@@ -63,27 +79,35 @@ export default function ClashWaitingRoomPage() {
         socket.on("match_started", (data) => {
           let count = 3;
           setCountdown(count);
-          const interval = setInterval(() => {
+          clearInterval(interval);
+          interval = setInterval(() => {
             count -= 1;
             if (count > 0) {
               setCountdown(count);
             } else {
               clearInterval(interval);
-              navigate(`/clash/match/${roomCode}`, { state: { questions: data.questions, durationSeconds: data.durationSeconds } });
+              navigate(`/clash/match/${roomCode}`, { state: { questions: data.questions, durationSeconds: data.durationSeconds, matchType: data.matchType } });
             }
           }, 1000);
         });
+        if (socket.connected) join();
       } catch (err) {
-        console.error("Fetch Room Details Error:", err);
+        if (!cancelled) setError(err.response?.data?.message || "Could not load the match room.");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
 
     return () => {
+      cancelled = true;
+      clearInterval(interval);
       if (socket) {
+        socket.off("connect", join);
+        socket.off("connect_error", reportError);
+        socket.off("clash_error", reportError);
         socket.off("room_updated");
         socket.off("match_started");
+        disconnectClashSocket();
       }
     };
   }, [user, roomCode, navigate]);
@@ -91,10 +115,8 @@ export default function ClashWaitingRoomPage() {
   const toggleReady = () => {
     const socket = getClashSocket();
     const nextState = !isReady;
-    setIsReady(nextState);
     socket.emit("toggle_ready", {
       roomCode,
-      userId: user.uid,
       ready: nextState,
     });
   };
@@ -124,6 +146,7 @@ export default function ClashWaitingRoomPage() {
       <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "relative", zIndex: 1 }}>
         <NavBar showLogout={false} onLogoClick={() => setShowExitModal(true)} />
+      {error && <p role="alert">{error}</p>}
 
         <main style={{ maxWidth: 760, margin: "0 auto", padding: "40px 24px 80px" }}>
           {/* Room Banner */}
