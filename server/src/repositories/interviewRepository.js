@@ -7,7 +7,7 @@ export const createInterview =
     techStack,
     difficulty,
     proctored = true,
-  }) => {
+  }, db = pool) => {
     const query = `
       INSERT INTO interviews (
         user_id,
@@ -28,7 +28,7 @@ export const createInterview =
       proctored,
     ];
 
-    const result = await pool.query(
+    const result = await db.query(
       query,
       values
     );
