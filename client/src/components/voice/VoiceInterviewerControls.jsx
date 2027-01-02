@@ -330,17 +330,15 @@ export default function VoiceInterviewerControls({
             display: "flex",
             alignItems: "center",
             gap: 6,
-            padding: "6px 14px",
+            minHeight: 36,
+            padding: "0 14px",
             borderRadius: 999,
-            background: isListening
-              ? "linear-gradient(135deg, #ef4444, #dc2626)"
-              : "rgba(var(--forge-rgb), 0.12)",
-            border: isListening ? "none" : "1px solid rgba(var(--forge-rgb), 0.3)",
-            color: isListening ? "#fff" : "var(--forge)",
-            fontSize: 12,
-            fontWeight: 700,
+            background: isListening ? "var(--red)" : "var(--bg2)",
+            border: isListening ? "1px solid var(--red)" : "1px solid var(--border)",
+            color: isListening ? "#fafaf9" : "var(--text)",
+            fontSize: 13.5,
+            fontWeight: 600,
             cursor: "pointer",
-            boxShadow: isListening ? "0 0 14px rgba(239,68,68,0.4)" : "none",
           }}
         >
           <MotionIcon icon={isListening ? MicOff : Mic} size={15} animate={isListening ? "pulse" : "hover"} />
