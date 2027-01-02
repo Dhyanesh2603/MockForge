@@ -237,10 +237,12 @@ export default function CreateCodingRoundPage() {
                   cursor: "pointer",
                 }}
               >
-                <option value="python">Python 3.13</option>
+                <option value="python">Python 3</option>
                 <option value="cpp">C++ 20 (Clang / GCC)</option>
+                <option value="c">C 17 (Clang / GCC)</option>
                 <option value="java">Java 21 (OpenJDK)</option>
                 <option value="javascript">JavaScript (Node.js)</option>
+                <option value="typescript">TypeScript (Node.js)</option>
               </select>
             </div>
           </div>

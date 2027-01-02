@@ -464,84 +464,91 @@ export default function CodingArenaPage() {
           )}
 
           {/* Problem Statement Card */}
-          <div className="glass" style={{ borderRadius: 20, padding: 22, border: "1px solid var(--border)" }}>
-            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 999, background: "rgba(16,185,129,.12)", color: "#10b981", border: "1px solid rgba(16,185,129,.3)" }}>
+          <div className="workbench-panel" style={{ padding: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, fontSize: 13.5 }}>
+              <span
+                style={{
+                  fontWeight: 600,
+                  color:
+                    curProblem.difficulty === "Hard"
+                      ? "var(--red)"
+                      : curProblem.difficulty === "Medium"
+                      ? "var(--amber)"
+                      : "var(--green)",
+                }}
+              >
                 {curProblem.difficulty}
               </span>
-              <span className="mono-tag">
-                {topicKey.toUpperCase()}
-              </span>
+              <span aria-hidden="true" style={{ color: "var(--border-strong)" }}>·</span>
+              <span style={{ color: "var(--text3)", fontWeight: 500 }}>{topicKey}</span>
             </div>
 
-            <p style={{ fontSize: 14, color: "var(--text)", lineHeight: 1.7, margin: "0 0 16px" }}>
+            <p style={{ fontSize: 15, color: "var(--text)", lineHeight: 1.65, margin: "0 0 18px" }}>
               {curProblem.description}
             </p>
 
             <div style={{ marginBottom: 14 }}>
-              <strong style={{ fontSize: 12, color: "var(--text2)", display: "block", marginBottom: 4 }}>Input Format:</strong>
-              <code style={{ fontSize: 12, color: "var(--accent-cyan)", background: "var(--bg2)", padding: "4px 8px", borderRadius: 6, display: "inline-block" }}>
+              <strong style={{ fontSize: 13, color: "var(--text2)", display: "block", marginBottom: 6 }}>Input format</strong>
+              <code style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text)", background: "var(--bg2)", border: "1px solid var(--border)", padding: "6px 10px", borderRadius: 8, display: "block" }}>
                 {curProblem.inputFormat}
               </code>
             </div>
 
             <div>
-              <strong style={{ fontSize: 12, color: "var(--text2)", display: "block", marginBottom: 4 }}>Output Format:</strong>
-              <code style={{ fontSize: 12, color: "#10b981", background: "var(--bg2)", padding: "4px 8px", borderRadius: 6, display: "inline-block" }}>
+              <strong style={{ fontSize: 13, color: "var(--text2)", display: "block", marginBottom: 6 }}>Output format</strong>
+              <code style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--green)", background: "var(--bg2)", border: "1px solid var(--border)", padding: "6px 10px", borderRadius: 8, display: "block" }}>
                 {curProblem.outputFormat}
               </code>
-            </div>
-
-            {/* Recommended Language Banner */}
-            <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: "rgba(6,182,212,0.08)", border: "1px solid rgba(6,182,212,0.25)", display: "flex", alignItems: "center", gap: 10 }}>
-              <MotionIcon icon={Lightbulb} size={18} color="var(--accent-cyan)" />
-              <div>
-                <span style={{ fontSize: 12, fontWeight: 800, color: "var(--accent-cyan)", display: "block" }}>
-                  Recommended Language: {recommendedLang.label}
-                </span>
-                <span style={{ fontSize: 11, color: "var(--text2)" }}>
-                  {recommendedLang.reason} (Supported: JS, Python, C++, Java)
-                </span>
-              </div>
             </div>
           </div>
 
           {/* Sample Test Cases Container */}
-          <div className="glass" style={{ borderRadius: 20, padding: 22, border: "1px solid var(--border)" }}>
+          <div className="workbench-panel" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-                Sample Test Cases
+              <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)" }}>
+                Sample test cases
               </h4>
-              <span style={{ fontSize: 11, color: "var(--text3)", fontFamily: "monospace" }}>
-                3 Hidden Test Cases Active
+              <span className="tabular-nums" style={{ fontSize: 12.5, color: "var(--text3)" }}>
+                3 hidden test cases
               </span>
             </div>
 
             {sampleTestCases.map((tc, idx) => (
-              <div key={idx} style={{ padding: 12, borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--border)", marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", display: "block", marginBottom: 4 }}>
-                  Sample Test Case #{idx + 1}
+              <div key={idx} style={{ padding: 12, borderRadius: 8, background: "var(--bg2)", border: "1px solid var(--border)", marginBottom: 10 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text2)", display: "block", marginBottom: 6 }}>
+                  Case {idx + 1}
                 </span>
-                <div style={{ fontSize: 12, fontFamily: "monospace", color: "var(--text2)" }}>
-                  Input: <span style={{ color: "var(--accent-cyan)" }}>{tc.input}</span>
+                <div style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)" }}>
+                  Input: <span style={{ color: "var(--text)" }}>{tc.input}</span>
                 </div>
-                <div style={{ fontSize: 12, fontFamily: "monospace", color: "var(--text2)", marginTop: 2 }}>
-                  Expected: <span style={{ color: "#10b981" }}>{tc.expected}</span>
+                <div style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)", marginTop: 4 }}>
+                  Expected: <span style={{ color: "var(--green)" }}>{tc.expected}</span>
                 </div>
               </div>
             ))}
 
             {/* Test Results Display — SECURED: NEVER exposes hidden test case inputs */}
             {currentResults.length > 0 && (
-              <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
-                <strong style={{ fontSize: 13, color: "#10b981", display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                  <MotionIcon icon={CheckCircle2} size={15} color="#10b981" /> Evaluation Complete ({passedCount}/{totalCount} Test Cases Passed)
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: "var(--bg2)", border: "1px solid var(--border)" }}>
+                <strong className="tabular-nums" style={{ fontSize: 13.5, color: passedCount === totalCount ? "var(--green)" : "var(--amber)", display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                  <MotionIcon icon={CheckCircle2} size={15} color={passedCount === totalCount ? "var(--green)" : "var(--amber)"} />
+                  Evaluation complete ({passedCount}/{totalCount} passed)
                 </strong>
                 {currentResults.map((res) => (
-                  <div key={res.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontFamily: "monospace", color: "var(--text2)", marginTop: 4, padding: "4px 8px", background: "var(--bg2)", borderRadius: 6 }}>
+                  <div key={res.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)", marginTop: 6, padding: "6px 10px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}>
                     <span>{res.label}</span>
-                    <span style={{ color: res.passed ? "#10b981" : "#ef4444", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      {res.passed ? <><MotionIcon icon={Check} size={11} color="#10b981" /> PASSED (0.02s)</> : <><MotionIcon icon={X} size={11} color="#ef4444" /> FAILED</>}
+                    <span className="tabular-nums" style={{ color: res.passed ? "var(--green)" : "var(--red)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {res.passed ? (
+                        <>
+                          <MotionIcon icon={Check} size={12} color="var(--green)" />
+                          PASSED{res.executionTimeMs ? ` (${res.executionTimeMs}ms)` : ""}
+                        </>
+                      ) : (
+                        <>
+                          <MotionIcon icon={X} size={12} color="var(--red)" />
+                          FAILED
+                        </>
+                      )}
                     </span>
                   </div>
                 ))}

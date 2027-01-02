@@ -1,25 +1,32 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Editor from "@monaco-editor/react";
+import { Play, Send, RotateCcw, Copy, Check, Minus, Plus, Terminal } from "lucide-react";
 import api from "../../services/api";
+import { useTheme } from "../../context/ThemeContext";
+
+export const LANGUAGE_OPTIONS = [
+  { id: "python", label: "Python 3", monaco: "python", file: "solution.py" },
+  { id: "cpp", label: "C++ 20", monaco: "cpp", file: "solution.cpp" },
+  { id: "c", label: "C 17", monaco: "c", file: "solution.c" },
+  { id: "java", label: "Java 21", monaco: "java", file: "Solution.java" },
+  { id: "javascript", label: "JavaScript (Node)", monaco: "javascript", file: "solution.js" },
+  { id: "typescript", label: "TypeScript (Node)", monaco: "typescript", file: "solution.ts" },
+];
 
 export const STARTER_TEMPLATES = {
   python: `import sys
-import math
-import collections
-import heapq
-import itertools
-import bisect
-from typing import List, Dict, Set, Optional
+from typing import List, Dict, Optional
 
-def solve():
-    # Read standard input
-    input_text = sys.stdin.read().strip()
-    if not input_text:
+def solve() -> None:
+    data = sys.stdin.read().strip()
+    if not data:
+        print("Ready")
         return
 
-    # Write your solution logic here
-    print(input_text[::-1])
+    # Write your solution below
+    print(data[::-1])
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     solve()
 `,
   cpp: `#include <iostream>
@@ -27,29 +34,40 @@ if __name__ == '__main__':
 #include <string>
 #include <algorithm>
 #include <unordered_map>
-#include <unordered_set>
-#include <queue>
-#include <stack>
-#include <cmath>
 
 using namespace std;
 
-string reverseString(string s) {
-    reverse(s.begin(), s.end());
-    return s;
-}
-
 int main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
 
     string input;
-    if (cin >> input) {
-        cout << reverseString(input) << endl;
+    if (getline(cin, input) && !input.empty()) {
+        reverse(input.begin(), input.end());
+        cout << input << "\\n";
     } else {
-        cout << "Hello, World!" << endl;
+        cout << "Ready\\n";
     }
+    return 0;
+}
+`,
+  c: `#include <stdio.h>
+#include <string.h>
 
+int main(void) {
+    char buf[1024];
+    if (fgets(buf, sizeof(buf), stdin) != NULL) {
+        size_t len = strcspn(buf, "\\r\\n");
+        buf[len] = '\\0';
+        for (size_t i = 0; i < len / 2; i++) {
+            char tmp = buf[i];
+            buf[i] = buf[len - 1 - i];
+            buf[len - 1 - i] = tmp;
+        }
+        printf("%s\\n", buf);
+    } else {
+        printf("Ready\\n");
+    }
     return 0;
 }
 `,
@@ -61,56 +79,68 @@ public class Solution {
         Scanner scanner = new Scanner(System.in);
         if (scanner.hasNextLine()) {
             String line = scanner.nextLine();
-            StringBuilder sb = new StringBuilder(line);
-            System.out.println(sb.reverse().toString());
+            System.out.println(new StringBuilder(line).reverse().toString());
         } else {
-            System.out.println("Java Solution Ready");
+            System.out.println("Ready");
         }
     }
 }
 `,
-  javascript: `const fs = require('fs');
+  javascript: `const fs = require("fs");
 
 function solve() {
-    const input = fs.readFileSync(0, 'utf-8').trim();
-    if (input) {
-        console.log(input.split('').reverse().join(''));
-    } else {
-        console.log("JavaScript Solution Ready");
-    }
+  const input = fs.readFileSync(0, "utf-8").trim();
+  if (!input) {
+    console.log("Ready");
+    return;
+  }
+  console.log(input.split("").reverse().join(""));
 }
 
 solve();
 `,
+  typescript: `import fs from "node:fs";
+
+function solve(input: string): string {
+  return input.split("").reverse().join("");
+}
+
+const raw = fs.readFileSync(0, "utf-8").trim();
+console.log(raw ? solve(raw) : "Ready");
+`,
+};
+
+const normalizeLangKey = (raw) => {
+  const l = (raw || "python").toLowerCase().trim();
+  if (l.includes("python") || l === "py") return "python";
+  if (l.includes("cpp") || l.includes("c++")) return "cpp";
+  if (l === "c" || l === "c17" || l === "c11") return "c";
+  if (l.includes("java") && !l.includes("script")) return "java";
+  if (l.includes("typescript") || l === "ts") return "typescript";
+  return "javascript";
 };
 
 export default function CodeCompilerSandbox({
-  initialLanguage = "javascript",
+  initialLanguage = "python",
   defaultCode = "",
   onCodeChange = () => {},
   onSubmitSolution = () => {},
 }) {
-  const normInitLang = (initialLanguage || "javascript").toLowerCase();
-  const initKey = normInitLang.includes("python")
-    ? "python"
-    : normInitLang.includes("cpp") || normInitLang.includes("c++")
-    ? "cpp"
-    : normInitLang.includes("java")
-    ? "java"
-    : "javascript";
+  const { dark } = useTheme();
+  const initKey = normalizeLangKey(initialLanguage);
 
   const [language, setLanguage] = useState(initKey);
-  const [code, setCode] = useState(defaultCode || STARTER_TEMPLATES[initKey] || "");
+  const [code, setCode] = useState(defaultCode || STARTER_TEMPLATES[initKey]);
   const [customInput, setCustomInput] = useState("Hello");
-  const [activeConsoleTab, setActiveConsoleTab] = useState("output"); // "output" | "input"
+  const [activeConsoleTab, setActiveConsoleTab] = useState("output");
   const [output, setOutput] = useState("");
   const [executionMeta, setExecutionMeta] = useState(null);
   const [isExecuting, setIsExecuting] = useState(false);
+  const [fontSize, setFontSize] = useState(14);
+  const [copied, setCopied] = useState(false);
 
-  const textareaRef = useRef(null);
-  const gutterRef = useRef(null);
+  const runCodeRef = useRef(null);
 
-  // Sync external code change when switching questions
   useEffect(() => {
     if (defaultCode !== undefined && defaultCode !== "") {
       setCode(defaultCode);
@@ -121,10 +151,11 @@ export default function CodeCompilerSandbox({
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
-    const newStarter = STARTER_TEMPLATES[newLang] || "";
-    // If current code was empty or default starter of another lang, replace with new starter
-    const isDefault = Object.values(STARTER_TEMPLATES).some((t) => t.trim() === code.trim()) || !code.trim();
-    const nextCode = isDefault ? newStarter : code;
+    const starter = STARTER_TEMPLATES[newLang] || "";
+    const isDefault =
+      Object.values(STARTER_TEMPLATES).some((t) => t.trim() === (code || "").trim()) ||
+      !(code || "").trim();
+    const nextCode = isDefault ? starter : starter;
     setCode(nextCode);
     onCodeChange(nextCode, newLang);
     setOutput("");
@@ -132,137 +163,41 @@ export default function CodeCompilerSandbox({
   };
 
   const handleCodeEdit = (val) => {
-    setCode(val);
-    onCodeChange(val, language);
+    const next = val ?? "";
+    setCode(next);
+    onCodeChange(next, language);
   };
 
-  // Synchronize Line Numbers Gutter Scroll
-  const handleScroll = () => {
-    if (textareaRef.current && gutterRef.current) {
-      gutterRef.current.scrollTop = textareaRef.current.scrollTop;
-    }
+  const handleReset = () => {
+    const starter = STARTER_TEMPLATES[language] || "";
+    setCode(starter);
+    onCodeChange(starter, language);
+    setOutput("");
+    setExecutionMeta(null);
   };
 
-  // Keyboard Shortcuts: Tab (4 spaces), Auto-indent on Enter, Auto-closing pairs
-  const handleKeyDown = (e) => {
-    const el = textareaRef.current;
-    if (!el) return;
-
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const val = el.value;
-
-    // 1. Tab key — Insert 4 spaces
-    if (e.key === "Tab") {
-      e.preventDefault();
-      if (e.shiftKey) {
-        // Shift+Tab: Unindent
-        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-        if (val.substring(lineStart, lineStart + 4) === "    ") {
-          const updated = val.substring(0, lineStart) + val.substring(lineStart + 4);
-          handleCodeEdit(updated);
-          setTimeout(() => {
-            el.selectionStart = el.selectionEnd = Math.max(lineStart, start - 4);
-          }, 0);
-        }
-      } else {
-        // Tab: Insert 4 spaces
-        const updated = val.substring(0, start) + "    " + val.substring(end);
-        handleCodeEdit(updated);
-        setTimeout(() => {
-          el.selectionStart = el.selectionEnd = start + 4;
-        }, 0);
-      }
-      return;
-    }
-
-    // 2. Enter key — Smart indentation for Python (after :) and C++/Java/JS (after {)
-    if (e.key === "Enter") {
-      e.preventDefault();
-      const lineStart = val.lastIndexOf("\n", start - 1) + 1;
-      const currentLine = val.substring(lineStart, start);
-      const indentMatch = currentLine.match(/^\s*/);
-      let indent = indentMatch ? indentMatch[0] : "";
-
-      const prevChar = val[start - 1] || "";
-      const nextChar = val[end] || "";
-
-      // If user presses enter inside { | }
-      if ((prevChar === "{" && nextChar === "}") || (prevChar === "(" && nextChar === ")") || (prevChar === "[" && nextChar === "]")) {
-        const updated = val.substring(0, start) + "\n" + indent + "    \n" + indent + val.substring(end);
-        handleCodeEdit(updated);
-        setTimeout(() => {
-          el.selectionStart = el.selectionEnd = start + 1 + indent.length + 4;
-        }, 0);
-        return;
-      }
-
-      // Check if current line ends with ':' (Python) or '{' (C++/Java/JS)
-      const trimmed = currentLine.trimEnd();
-      if (trimmed.endsWith(":") || trimmed.endsWith("{")) {
-        indent += "    ";
-      }
-
-      const updated = val.substring(0, start) + "\n" + indent + val.substring(end);
-      handleCodeEdit(updated);
-      setTimeout(() => {
-        el.selectionStart = el.selectionEnd = start + 1 + indent.length;
-      }, 0);
-      return;
-    }
-
-    // 3. Auto-closing pairs: (), [], {}, "", '', ``
-    const pairs = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "`": "`" };
-    if (pairs[e.key]) {
-      e.preventDefault();
-      const closeChar = pairs[e.key];
-      const selected = val.substring(start, end);
-      const updated = val.substring(0, start) + e.key + selected + closeChar + val.substring(end);
-      handleCodeEdit(updated);
-      setTimeout(() => {
-        el.selectionStart = start + 1;
-        el.selectionEnd = end + 1;
-      }, 0);
-      return;
-    }
-
-    // 4. Skip over closing bracket if typed
-    if ([")", "]", "}", '"', "'", "`"].includes(e.key) && val[start] === e.key && start === end) {
-      e.preventDefault();
-      el.selectionStart = el.selectionEnd = start + 1;
-      return;
-    }
-
-    // 5. Backspace removing matching pair
-    if (e.key === "Backspace" && start === end && start > 0) {
-      const charBefore = val[start - 1];
-      const charAfter = val[start];
-      if (pairs[charBefore] && pairs[charBefore] === charAfter) {
-        e.preventDefault();
-        const updated = val.substring(0, start - 1) + val.substring(start + 1);
-        handleCodeEdit(updated);
-        setTimeout(() => {
-          el.selectionStart = el.selectionEnd = start - 1;
-        }, 0);
-      }
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code || "");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // ignore clipboard errors
     }
   };
 
-  // Real Sandbox Execution Engine (Native Clang++ / Python 3 / OpenJDK / Node.js)
-  const runCode = async () => {
+  const runCode = useCallback(async () => {
     setIsExecuting(true);
     setActiveConsoleTab("output");
-    setOutput("Compiling & executing in isolated sandbox...");
+    setOutput("Compiling and executing in isolated sandbox...");
     setExecutionMeta(null);
 
     const startTime = Date.now();
-
     try {
       const cleanCode = (code || "").trim();
       if (!cleanCode) {
-        setOutput("[Notice]: Code editor is empty. Enter code to execute.");
+        setOutput("Editor is empty. Write code before running.");
         setExecutionMeta({ status: "EMPTY", timeMs: 0 });
-        setIsExecuting(false);
         return;
       }
 
@@ -274,384 +209,435 @@ export default function CodeCompilerSandbox({
       });
 
       const data = res.data;
-      const durationMs = data.executionTimeMs || Date.now() - startTime;
+      const durationMs = data.executionTimeMs ?? Date.now() - startTime;
 
       if (data.status === "COMPILATION_ERROR") {
-        setOutput(`[Compilation Error]:\n${data.stderr || data.stdout}`);
+        setOutput(data.stderr || data.stdout || "Compilation failed.");
         setExecutionMeta({ status: "COMPILATION_ERROR", timeMs: durationMs, exitCode: data.exitCode });
       } else if (data.status === "TIME_LIMIT_EXCEEDED") {
-        setOutput(`[Time Limit Exceeded]: Process exceeded maximum execution time.\n${data.stderr || ""}`);
+        setOutput(data.stderr || "Time limit exceeded.");
         setExecutionMeta({ status: "TIME_LIMIT_EXCEEDED", timeMs: durationMs, exitCode: 124 });
       } else if (!data.success || data.status === "RUNTIME_ERROR") {
-        const out = data.stdout ? `Standard Output:\n${data.stdout}\n\n` : "";
-        const err = data.stderr ? `Runtime Error / Traceback:\n${data.stderr}` : "Exited with non-zero code.";
-        setOutput(`${out}${err}`);
+        const parts = [];
+        if (data.stdout) parts.push(`stdout:\n${data.stdout}`);
+        if (data.stderr) parts.push(`stderr:\n${data.stderr}`);
+        setOutput(parts.join("\n\n") || "Process exited with a non-zero exit code.");
         setExecutionMeta({ status: "RUNTIME_ERROR", timeMs: durationMs, exitCode: data.exitCode });
       } else {
-        const resultOut = data.stdout || "[Process exited cleanly with no stdout]";
-        setOutput(resultOut);
+        setOutput(data.stdout || "[Clean exit 0 — no standard output]");
         setExecutionMeta({ status: "SUCCESS", timeMs: durationMs, exitCode: 0 });
       }
     } catch (err) {
-      console.error("Execution error:", err);
-      const errMsg = err.response?.data?.error || err.message || "Failed to contact code execution server.";
-      setOutput(`[Execution Exception]: ${errMsg}`);
+      const errMsg = err.response?.data?.error || err.message || "Could not reach execution sandbox.";
+      setOutput(errMsg);
       setExecutionMeta({ status: "ERROR", timeMs: Date.now() - startTime, exitCode: 1 });
     } finally {
       setIsExecuting(false);
     }
+  }, [code, customInput, language]);
+
+  runCodeRef.current = runCode;
+
+  const handleEditorMount = (editor, monaco) => {
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+      runCodeRef.current?.();
+    });
   };
 
-  const lineCount = Math.max(1, (code || "").split("\n").length);
-  const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1);
+  const activeLangMeta = LANGUAGE_OPTIONS.find((l) => l.id === language) || LANGUAGE_OPTIONS[0];
+
+  const statusColor =
+    executionMeta?.status === "SUCCESS"
+      ? "var(--green)"
+      : executionMeta?.status === "COMPILATION_ERROR" || executionMeta?.status === "RUNTIME_ERROR" || executionMeta?.status === "ERROR"
+      ? "var(--red)"
+      : executionMeta?.status === "TIME_LIMIT_EXCEEDED"
+      ? "var(--amber)"
+      : "var(--text3)";
+
+  const statusLabel =
+    executionMeta?.status === "SUCCESS"
+      ? "Executed"
+      : executionMeta?.status === "COMPILATION_ERROR"
+      ? "Compile error"
+      : executionMeta?.status === "RUNTIME_ERROR"
+      ? "Runtime error"
+      : executionMeta?.status === "TIME_LIMIT_EXCEEDED"
+      ? "Time limit exceeded"
+      : executionMeta?.status === "ERROR"
+      ? "Sandbox error"
+      : "";
 
   return (
     <div
+      className="workbench-panel"
       style={{
+        height: "100%",
         display: "flex",
         flexDirection: "column",
-        height: "100%",
-        borderRadius: 14,
-        background: "var(--bg)",
-        border: "1px solid var(--border)",
         overflow: "hidden",
-        boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
       }}
     >
-      {/* Top Header Bar Controls */}
+      {/* ── IDE TOP TOOLBAR ── */}
       <div
         style={{
+          padding: "8px 14px",
+          borderBottom: "1px solid var(--border)",
+          background: "var(--surface-subtle)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "8px 16px",
-          background: "var(--surface)",
-          borderBottom: "1px solid var(--border)",
+          gap: 10,
+          flexWrap: "wrap",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 12,
-              fontWeight: 600,
-              color: "var(--text)",
-            }}
-          >
-            <span style={{ fontFamily: "monospace", color: "var(--text3)" }}>&lt;/&gt;</span>
-            <span>Solution Editor</span>
-          </div>
-
-          <span style={{ fontSize: 11, color: "var(--text3)", fontFamily: "monospace" }}>
-            {lineCount} {lineCount === 1 ? "line" : "lines"}
-          </span>
-        </div>
-
-        {/* Actions: Reset Starter Template + Compiler Selector */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button
-            type="button"
-            title="Reset to clean template with standard imports"
-            onClick={() => handleLanguageChange(language)}
-            className="btn-press"
-            style={{
-              padding: "4px 10px",
-              borderRadius: 8,
-              background: "var(--bg2)",
-              border: "1px solid var(--border)",
-              color: "var(--text2)",
-              fontSize: 11,
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            Reset Template
-          </button>
-
           <select
+            aria-label="Select programming language"
             value={language}
             onChange={(e) => handleLanguageChange(e.target.value)}
             style={{
-              padding: "5px 12px",
+              minHeight: 34,
+              padding: "0 10px",
               borderRadius: 8,
-              background: "var(--bg2)",
+              background: "var(--surface)",
               border: "1px solid var(--border)",
               color: "var(--text)",
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: 600,
-              fontFamily: "monospace",
-              outline: "none",
               cursor: "pointer",
             }}
           >
-            <option value="python">Python 3.13</option>
-            <option value="cpp">C++ 20 (Clang / GCC)</option>
-            <option value="java">Java 21 (OpenJDK)</option>
-            <option value="javascript">JavaScript (Node.js)</option>
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.label}
+              </option>
+            ))}
           </select>
-        </div>
-      </div>
 
-      {/* Editor Frame with Line Numbers Gutter */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 280,
-          position: "relative",
-          display: "flex",
-          background: "var(--bg)",
-          overflow: "hidden",
-        }}
-      >
-        {/* Line Numbers Gutter */}
-        <div
-          ref={gutterRef}
-          style={{
-            width: 48,
-            padding: "16px 8px 16px 0",
-            boxSizing: "border-box",
-            background: "var(--surface)",
-            borderRight: "1px solid var(--border)",
-            color: "var(--text3)",
-            fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
-            fontSize: 13,
-            lineHeight: "22px",
-            textAlign: "right",
-            userSelect: "none",
-            overflow: "hidden",
-          }}
-        >
-          {lineNumbers.map((num) => (
-            <div key={num} style={{ height: 22 }}>
-              {num}
-            </div>
-          ))}
-        </div>
-
-        {/* Code Input Textarea */}
-        <textarea
-          ref={textareaRef}
-          value={code}
-          onChange={(e) => handleCodeEdit(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onScroll={handleScroll}
-          placeholder="Write your solution code here..."
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          style={{
-            flex: 1,
-            width: "100%",
-            height: "100%",
-            boxSizing: "border-box",
-            background: "transparent",
-            color: "var(--text)",
-            fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
-            fontSize: 13,
-            lineHeight: "22px",
-            padding: "16px 18px",
-            border: "none",
-            outline: "none",
-            resize: "none",
-            overflowY: "auto",
-            whiteSpace: "pre",
-            tabSize: 4,
-          }}
-        />
-      </div>
-
-      {/* Console & Custom Input Tab Controls */}
-      <div
-        style={{
-          background: "var(--surface)",
-          borderTop: "1px solid var(--border)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "2px 14px 0",
-        }}
-      >
-        <div style={{ display: "flex", gap: 10 }}>
-          <button
-            type="button"
-            onClick={() => setActiveConsoleTab("output")}
+          <span
             style={{
-              padding: "6px 12px",
-              background: "transparent",
-              border: "none",
-              borderBottom: activeConsoleTab === "output" ? "2px solid var(--text)" : "2px solid transparent",
-              color: activeConsoleTab === "output" ? "var(--text)" : "var(--text3)",
-              fontSize: 12,
-              fontWeight: 600,
-              fontFamily: "monospace",
-              cursor: "pointer",
+              fontFamily: "'JetBrains Mono', monospace",
+              fontSize: 12.5,
+              color: "var(--text3)",
             }}
           >
-            Terminal Output
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveConsoleTab("input")}
-            style={{
-              padding: "6px 12px",
-              background: "transparent",
-              border: "none",
-              borderBottom: activeConsoleTab === "input" ? "2px solid var(--text)" : "2px solid transparent",
-              color: activeConsoleTab === "input" ? "var(--text)" : "var(--text3)",
-              fontSize: 12,
-              fontWeight: 600,
-              fontFamily: "monospace",
-              cursor: "pointer",
-            }}
-          >
-            Custom Stdin
-          </button>
+            {activeLangMeta.file}
+          </span>
         </div>
 
-        {/* Execution Metadata Pill */}
-        {executionMeta && (
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontFamily: "monospace" }}>
-            <span
+        {/* Utility Controls */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              border: "1px solid var(--border)",
+              borderRadius: 8,
+              background: "var(--surface)",
+              overflow: "hidden",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setFontSize((s) => Math.max(12, s - 1))}
+              aria-label="Decrease editor font size"
+              title="Decrease font size"
               style={{
-                padding: "2px 8px",
-                borderRadius: 6,
-                fontWeight: 700,
-                background:
-                  executionMeta.status === "SUCCESS"
-                    ? "var(--green-subtle)"
-                    : executionMeta.status === "TIME_LIMIT_EXCEEDED"
-                    ? "var(--amber-subtle)"
-                    : "var(--red-subtle)",
-                color:
-                  executionMeta.status === "SUCCESS"
-                    ? "var(--green)"
-                    : executionMeta.status === "TIME_LIMIT_EXCEEDED"
-                    ? "var(--amber)"
-                    : "var(--red)",
+                width: 30,
+                height: 30,
+                border: "none",
+                background: "transparent",
+                color: "var(--text2)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              {executionMeta.status === "SUCCESS"
-                ? `EXIT 0 (${executionMeta.timeMs}ms)`
-                : executionMeta.status === "COMPILATION_ERROR"
-                ? "COMPILATION ERROR"
-                : executionMeta.status === "TIME_LIMIT_EXCEEDED"
-                ? "TIME LIMIT"
-                : `ERROR (EXIT ${executionMeta.exitCode ?? 1})`}
+              <Minus size={13} aria-hidden="true" />
+            </button>
+            <span className="tabular-nums" style={{ fontSize: 12, color: "var(--text2)", padding: "0 4px" }}>
+              {fontSize}px
             </span>
+            <button
+              type="button"
+              onClick={() => setFontSize((s) => Math.min(20, s + 1))}
+              aria-label="Increase editor font size"
+              title="Increase font size"
+              style={{
+                width: 30,
+                height: 30,
+                border: "none",
+                background: "transparent",
+                color: "var(--text2)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Plus size={13} aria-hidden="true" />
+            </button>
           </div>
-        )}
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="btn-press"
+            aria-label="Copy code"
+            title="Copy code"
+            style={{
+              height: 32,
+              padding: "0 10px",
+              borderRadius: 8,
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              color: copied ? "var(--green)" : "var(--text2)",
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+            }}
+          >
+            {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+            <span>{copied ? "Copied" : "Copy"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="btn-press"
+            aria-label="Reset starter code"
+            title="Reset to starter template"
+            style={{
+              height: 32,
+              padding: "0 10px",
+              borderRadius: 8,
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              color: "var(--text2)",
+              fontSize: 12.5,
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+            }}
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        </div>
       </div>
 
-      {/* Output Console / Stdin Box */}
-      <div
-        style={{
-          height: 130,
-          background: "var(--bg2)",
-          borderTop: "1px solid var(--border)",
-          padding: 12,
-          overflowY: "auto",
-          fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
-          fontSize: 12,
-          lineHeight: 1.5,
-        }}
-      >
-        {activeConsoleTab === "output" ? (
-          <pre style={{ margin: 0, color: "var(--text)", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
-            {output || "// Click 'Run Code' to execute against native sandbox compiler..."}
-          </pre>
-        ) : (
-          <textarea
-            value={customInput}
-            onChange={(e) => setCustomInput(e.target.value)}
-            placeholder="Pass custom standard input (stdin) lines here..."
-            style={{
-              width: "100%",
-              height: "100%",
-              boxSizing: "border-box",
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              color: "var(--text)",
-              fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
-              fontSize: 12,
-              resize: "none",
+      {/* ── MONACO CODE EDITOR ── */}
+      <div style={{ flex: 1, minHeight: 340, position: "relative" }}>
+        <div style={{ position: "absolute", inset: 0 }}>
+          <Editor
+            height="100%"
+            language={activeLangMeta.monaco}
+            theme={dark ? "vs-dark" : "vs"}
+            value={code}
+            onChange={handleCodeEdit}
+            onMount={handleEditorMount}
+            options={{
+              fontSize,
+              fontFamily: "'JetBrains Mono', Consolas, 'Courier New', monospace",
+              fontLigatures: true,
+              minimap: { enabled: false },
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+              tabSize: 4,
+              insertSpaces: true,
+              autoIndent: "full",
+              formatOnPaste: true,
+              bracketPairColorization: { enabled: true },
+              padding: { top: 14, bottom: 14 },
+              lineNumbersMinChars: 3,
+              renderLineHighlight: "line",
+              smoothScrolling: true,
+              cursorBlinking: "smooth",
+              wordWrap: "off",
             }}
           />
-        )}
+        </div>
       </div>
 
-      {/* Bottom Action Controls */}
+      {/* ── CONSOLE PANEL (Output & Custom stdin) ── */}
       <div
         style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: 10,
-          padding: "10px 18px",
-          background: "var(--surface)",
+          height: 210,
           borderTop: "1px solid var(--border)",
+          background: "var(--surface-subtle)",
+          display: "flex",
+          flexDirection: "column",
         }}
       >
-        <button
-          type="button"
-          onClick={runCode}
-          disabled={isExecuting}
-          className="btn-press"
+        {/* Console Tabs + Action Buttons */}
+        <div
           style={{
-            padding: "8px 20px",
-            borderRadius: 10,
-            background: "var(--bg2)",
-            border: "1px solid var(--border)",
-            color: "var(--text)",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: isExecuting ? "not-allowed" : "pointer",
-            display: "inline-flex",
+            padding: "8px 14px",
+            borderBottom: "1px solid var(--border)",
+            display: "flex",
             alignItems: "center",
-            gap: 6,
+            justifyContent: "space-between",
+            gap: 10,
+            flexWrap: "wrap",
           }}
         >
-          {isExecuting ? (
-            <>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="asp">
-                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-                <path d="M12 2a10 10 0 0 1 10 10" />
-              </svg>
-              <span>Running...</span>
-            </>
-          ) : (
-            <>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-              <span>Run Code</span>
-            </>
-          )}
-        </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <button
+              type="button"
+              onClick={() => setActiveConsoleTab("output")}
+              style={{
+                padding: "5px 12px",
+                borderRadius: 7,
+                border: activeConsoleTab === "output" ? "1px solid var(--border)" : "1px solid transparent",
+                background: activeConsoleTab === "output" ? "var(--surface)" : "transparent",
+                color: activeConsoleTab === "output" ? "var(--text)" : "var(--text3)",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Terminal size={13} aria-hidden="true" />
+              <span>Output</span>
+            </button>
 
-        <button
-          type="button"
-          onClick={() => onSubmitSolution(code, language)}
-          className="btn-press"
-          style={{
-            padding: "8px 22px",
-            borderRadius: 10,
-            border: "none",
-            background: "var(--text)",
-            color: "var(--bg)",
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-          }}
-        >
-          <span>Submit Solution</span>
-        </button>
+            <button
+              type="button"
+              onClick={() => setActiveConsoleTab("input")}
+              style={{
+                padding: "5px 12px",
+                borderRadius: 7,
+                border: activeConsoleTab === "input" ? "1px solid var(--border)" : "1px solid transparent",
+                background: activeConsoleTab === "input" ? "var(--surface)" : "transparent",
+                color: activeConsoleTab === "input" ? "var(--text)" : "var(--text3)",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Custom input (stdin)
+            </button>
+
+            {executionMeta && statusLabel && (
+              <span
+                className="tabular-nums"
+                style={{
+                  marginLeft: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: statusColor,
+                }}
+              >
+                {statusLabel} · {executionMeta.timeMs}ms
+              </span>
+            )}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={runCode}
+              disabled={isExecuting}
+              className="btn-press"
+              title="Run code (Ctrl+Enter)"
+              style={{
+                height: 36,
+                padding: "0 14px",
+                borderRadius: 8,
+                border: "1px solid var(--border)",
+                background: "var(--surface)",
+                color: "var(--text)",
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: isExecuting ? "not-allowed" : "pointer",
+                opacity: isExecuting ? 0.65 : 1,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Play size={14} aria-hidden="true" />
+              <span>{isExecuting ? "Running..." : "Run"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onSubmitSolution(code, language)}
+              disabled={isExecuting}
+              className="btn-press"
+              style={{
+                height: 36,
+                padding: "0 16px",
+                borderRadius: 8,
+                border: "1px solid var(--border-dark)",
+                background: "var(--forge)",
+                color: "var(--forge-contrast)",
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: isExecuting ? "not-allowed" : "pointer",
+                opacity: isExecuting ? 0.65 : 1,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Send size={13} aria-hidden="true" />
+              <span>Submit &amp; Verify</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Console Body */}
+        <div style={{ flex: 1, overflow: "auto", padding: "12px 16px" }}>
+          {activeConsoleTab === "output" ? (
+            <pre
+              style={{
+                margin: 0,
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 13,
+                lineHeight: 1.6,
+                color:
+                  executionMeta?.status === "COMPILATION_ERROR" ||
+                  executionMeta?.status === "RUNTIME_ERROR" ||
+                  executionMeta?.status === "ERROR"
+                    ? "var(--red)"
+                    : "var(--text)",
+                whiteSpace: "pre-wrap",
+                wordBreak: "break-word",
+              }}
+            >
+              {output || "Press Run (Ctrl+Enter) to execute your code against custom stdin."}
+            </pre>
+          ) : (
+            <textarea
+              aria-label="Standard input (stdin)"
+              value={customInput}
+              onChange={(e) => setCustomInput(e.target.value)}
+              placeholder="Enter custom stdin passed to your program..."
+              style={{
+                width: "100%",
+                height: "100%",
+                border: "1px solid var(--border)",
+                borderRadius: 8,
+                padding: "8px 10px",
+                background: "var(--surface)",
+                color: "var(--text)",
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 13.5,
+                resize: "none",
+              }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

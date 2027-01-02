@@ -41,16 +41,21 @@ const LLVM_BIN_DIR = path.join(
 if (!process.env.PATH.includes(LLVM_BIN_DIR)) {
   process.env.PATH = `${LLVM_BIN_DIR};${process.env.PATH}`;
 }
-const KNOWN_CLANG_EXE = path.join(LLVM_BIN_DIR, "clang++.exe");
+const KNOWN_CLANG_CPP_EXE = path.join(LLVM_BIN_DIR, "clang++.exe");
+const KNOWN_CLANG_C_EXE = path.join(LLVM_BIN_DIR, "clang.exe");
 
-const findCppCompiler = async () => {
+const findNativeCompiler = async (isCpp = true) => {
+  const known = isCpp ? KNOWN_CLANG_CPP_EXE : KNOWN_CLANG_C_EXE;
   try {
-    await fs.access(KNOWN_CLANG_EXE);
-    return KNOWN_CLANG_EXE;
+    await fs.access(known);
+    return known;
   } catch {}
 
-  const onPath = (await findExecutable("clang++")) || (await findExecutable("g++")) || (await findExecutable("gcc"));
-  if (onPath) return onPath;
+  const names = isCpp ? ["clang++", "g++"] : ["clang", "gcc"];
+  for (const n of names) {
+    const found = await findExecutable(n);
+    if (found) return found;
+  }
 
   const candidateDirs = [
     "C:\\Program Files\\LLVM-MinGW\\bin",
@@ -61,13 +66,13 @@ const findCppCompiler = async () => {
     path.join(os.homedir(), "AppData", "Local", "Microsoft", "WinGet", "Packages"),
   ];
 
+  const suffixes = isCpp ? ["g++.exe", "clang++.exe"] : ["gcc.exe", "clang.exe"];
   for (const dir of candidateDirs) {
     try {
       const files = await fs.readdir(dir, { recursive: true });
       for (const file of files) {
-        if (typeof file === "string" && (file.endsWith("g++.exe") || file.endsWith("clang++.exe"))) {
-          const full = path.join(dir, file);
-          return full;
+        if (typeof file === "string" && suffixes.some((s) => file.endsWith(s))) {
+          return path.join(dir, file);
         }
       }
     } catch {
@@ -76,6 +81,16 @@ const findCppCompiler = async () => {
   }
 
   return null;
+};
+
+/**
+ * Strip temporary sandbox directory paths from compiler/runtime stderr
+ * so users see clean filenames like `solution.cpp:12:5: error: ...`.
+ */
+const sanitizePaths = (text, tempDir) => {
+  if (!text) return "";
+  const escaped = tempDir.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(escaped + "[\\\\/]?", "gi"), "");
 };
 
 /**
@@ -157,6 +172,7 @@ const runProcess = ({ command, args, cwd, stdin = "", timeoutMs = 6000, maxBuffe
 
 /**
  * Main Code Execution Router
+ * Supports: python, cpp, c, java, javascript, typescript
  */
 export const executeCode = async ({ language = "javascript", code = "", stdin = "", timeoutMs = 6000 }) => {
   const normLang = (language || "javascript").toLowerCase().trim();
@@ -180,10 +196,29 @@ export const executeCode = async ({ language = "javascript", code = "", stdin = 
         timeoutMs,
       });
 
+      result.stderr = sanitizePaths(result.stderr, tempDir);
       return result;
     }
 
-    // ── 2. JAVASCRIPT (Node.js) ──────────────────────────────────────────────
+    // ── 2. TYPESCRIPT (Node.js native type stripping) ───────────────────────
+    if (normLang.includes("typescript") || normLang === "ts") {
+      const scriptPath = path.join(tempDir, "solution.ts");
+      await fs.writeFile(scriptPath, code, "utf8");
+
+      const nodeExe = (await findExecutable("node")) || "node";
+      const result = await runProcess({
+        command: nodeExe,
+        args: ["--no-warnings", "solution.ts"],
+        cwd: tempDir,
+        stdin,
+        timeoutMs,
+      });
+
+      result.stderr = sanitizePaths(result.stderr, tempDir);
+      return result;
+    }
+
+    // ── 3. JAVASCRIPT (Node.js) ──────────────────────────────────────────────
     if (normLang.includes("javascript") || normLang === "js" || normLang.includes("node")) {
       const scriptPath = path.join(tempDir, "solution.js");
       await fs.writeFile(scriptPath, code, "utf8");
@@ -197,29 +232,28 @@ export const executeCode = async ({ language = "javascript", code = "", stdin = 
         timeoutMs,
       });
 
+      result.stderr = sanitizePaths(result.stderr, tempDir);
       return result;
     }
 
-    // ── 3. JAVA (OpenJDK / Oracle JDK) ──────────────────────────────────────
+    // ── 4. JAVA (OpenJDK) ────────────────────────────────────────────────────
     if (normLang.includes("java")) {
-      // Discover or assign class name
       const classMatch = code.match(/public\s+class\s+([A-Za-z0-9_$]+)/);
       const className = classMatch ? classMatch[1] : "Solution";
       const javaFileName = `${className}.java`;
       const javaFilePath = path.join(tempDir, javaFileName);
 
-      // If no public class is specified, ensure it has a class wrapper if bare code
       let finalCode = code;
       if (!code.includes("class ")) {
-        finalCode = `
-import java.util.*;
+        finalCode = `import java.util.*;
 import java.io.*;
 
 public class Solution {
     public static void main(String[] args) {
         ${code}
     }
-}`;
+}
+`;
       }
 
       await fs.writeFile(javaFilePath, finalCode, "utf8");
@@ -227,7 +261,6 @@ public class Solution {
       const javacExe = (await findExecutable("javac")) || "javac";
       const javaExe = (await findExecutable("java")) || "java";
 
-      // Compile stage
       const compileRes = await runProcess({
         command: javacExe,
         args: [javaFileName],
@@ -239,14 +272,13 @@ public class Solution {
         return {
           success: false,
           stdout: "",
-          stderr: compileRes.stderr || compileRes.stdout,
+          stderr: sanitizePaths(compileRes.stderr || compileRes.stdout, tempDir),
           exitCode: compileRes.exitCode,
           executionTimeMs: compileRes.executionTimeMs,
           status: "COMPILATION_ERROR",
         };
       }
 
-      // Execute stage
       const runRes = await runProcess({
         command: javaExe,
         args: [className],
@@ -255,17 +287,18 @@ public class Solution {
         timeoutMs,
       });
 
+      runRes.stderr = sanitizePaths(runRes.stderr, tempDir);
       return runRes;
     }
 
-    // ── 4. C++ (GCC / Clang) ─────────────────────────────────────────────────
+    // ── 5. C++ 20 (Clang++ / G++) ────────────────────────────────────────────
     if (normLang.includes("cpp") || normLang.includes("c++")) {
-      const cppCompiler = await findCppCompiler();
+      const cppCompiler = await findNativeCompiler(true);
       if (!cppCompiler) {
         return {
           success: false,
           stdout: "",
-          stderr: "C++ compiler (g++ / clang++) is not currently detected on the execution host.\nPlease use Python, Java, or JavaScript for live execution.",
+          stderr: "C++ compiler (clang++ / g++) is not available on the execution host.",
           exitCode: 1,
           executionTimeMs: 0,
           status: "COMPILER_UNAVAILABLE",
@@ -276,26 +309,24 @@ public class Solution {
       const exeName = process.platform === "win32" ? "solution.exe" : "solution.out";
       await fs.writeFile(cppFilePath, code, "utf8");
 
-      // Compile stage: g++ -O2 -std=c++20 solution.cpp -o solution.exe
       const compileRes = await runProcess({
         command: cppCompiler,
-        args: ["-static", "-O2", "-std=c++20", "solution.cpp", "-o", exeName],
+        args: ["-static", "-O0", "-std=c++20", "solution.cpp", "-o", exeName],
         cwd: tempDir,
-        timeoutMs: 10000,
+        timeoutMs: 15000,
       });
 
       if (!compileRes.success) {
         return {
           success: false,
           stdout: "",
-          stderr: compileRes.stderr || compileRes.stdout,
+          stderr: sanitizePaths(compileRes.stderr || compileRes.stdout, tempDir),
           exitCode: compileRes.exitCode,
           executionTimeMs: compileRes.executionTimeMs,
           status: "COMPILATION_ERROR",
         };
       }
 
-      // Execute stage: ./solution.exe
       const runRes = await runProcess({
         command: path.join(tempDir, exeName),
         args: [],
@@ -304,19 +335,67 @@ public class Solution {
         timeoutMs,
       });
 
+      runRes.stderr = sanitizePaths(runRes.stderr, tempDir);
+      return runRes;
+    }
+
+    // ── 6. C 17 (Clang / GCC) ────────────────────────────────────────────────
+    if (normLang === "c" || normLang === "c17" || normLang === "c11") {
+      const cCompiler = await findNativeCompiler(false);
+      if (!cCompiler) {
+        return {
+          success: false,
+          stdout: "",
+          stderr: "C compiler (clang / gcc) is not available on the execution host.",
+          exitCode: 1,
+          executionTimeMs: 0,
+          status: "COMPILER_UNAVAILABLE",
+        };
+      }
+
+      const cFilePath = path.join(tempDir, "solution.c");
+      const exeName = process.platform === "win32" ? "solution.exe" : "solution.out";
+      await fs.writeFile(cFilePath, code, "utf8");
+
+      const compileRes = await runProcess({
+        command: cCompiler,
+        args: ["-static", "-O2", "-std=c17", "solution.c", "-o", exeName],
+        cwd: tempDir,
+        timeoutMs: 10000,
+      });
+
+      if (!compileRes.success) {
+        return {
+          success: false,
+          stdout: "",
+          stderr: sanitizePaths(compileRes.stderr || compileRes.stdout, tempDir),
+          exitCode: compileRes.exitCode,
+          executionTimeMs: compileRes.executionTimeMs,
+          status: "COMPILATION_ERROR",
+        };
+      }
+
+      const runRes = await runProcess({
+        command: path.join(tempDir, exeName),
+        args: [],
+        cwd: tempDir,
+        stdin,
+        timeoutMs,
+      });
+
+      runRes.stderr = sanitizePaths(runRes.stderr, tempDir);
       return runRes;
     }
 
     return {
       success: false,
       stdout: "",
-      stderr: `Unsupported execution language: "${language}". Supported: python, javascript, java, cpp.`,
+      stderr: `Unsupported language: "${language}". Supported: python, cpp, c, java, javascript, typescript.`,
       exitCode: 1,
       executionTimeMs: 0,
       status: "UNSUPPORTED_LANGUAGE",
     };
   } finally {
-    // Clean up temporary workspace directory
     try {
       await fs.rm(tempDir, { recursive: true, force: true });
     } catch {
