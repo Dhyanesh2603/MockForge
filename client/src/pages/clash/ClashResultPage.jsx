@@ -90,7 +90,7 @@ export default function ClashResultPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ width: 40, height: 40, borderRadius: "50%", border: "2px solid #f43f5e", borderTopColor: "transparent", margin: "0 auto 12px" }} className="asp" />
           <p style={{ color: "var(--text2)", fontSize: 14 }}>Loading match report...</p>
@@ -113,83 +113,75 @@ export default function ClashResultPage() {
   const questions = matchData?.questions || [];
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
       <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "relative", zIndex: 1 }}>
         <NavBar showLogout={false} />
 
-        <main style={{ maxWidth: 900, margin: "0 auto", padding: "36px 24px 80px" }}>
+        <main id="main-content" style={{ maxWidth: 900, margin: "0 auto", padding: "36px 24px 80px" }}>
           {/* Winner Banner */}
-          <div className="glass glow-red-sm" style={{ borderRadius: 28, padding: 32, border: "1px solid var(--border)", textAlign: "center", marginBottom: 32 }}>
+          <div className="crisp-card" style={{ padding: 32, textAlign: "center", marginBottom: 24 }}>
             <div style={{ marginBottom: 12 }}>
-              <MotionIcon icon={isTie ? Handshake : isMeWinner ? Crown : Trophy} size={44} color={isTie ? "#fbbf24" : isMeWinner ? "#eab308" : "#f43f5e"} animate="bounce" />
+              <MotionIcon icon={isTie ? Handshake : isMeWinner ? Crown : Trophy} size={40} color={isTie ? "var(--amber)" : isMeWinner ? "var(--amber)" : "var(--text)"} animate="bounce" />
             </div>
-            <span style={{ fontSize: 12, fontFamily: "monospace", color: "#f43f5e", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".15em" }}>
+            <span className="mono-tag" style={{ display: "inline-block", marginBottom: 10 }}>
               MATCH RESULT
             </span>
-            <h1 style={{ fontFamily: "Syne, sans-serif", fontSize: "clamp(2rem, 5vw, 2.8rem)", fontWeight: 800, color: "var(--text)", margin: "8px 0 12px" }}>
+            <h1 style={{ fontSize: "clamp(1.8rem, 4.5vw, 2.5rem)", fontWeight: 700, color: "var(--text)", margin: "0 0 10px" }}>
               {isTie ? "It's a Tie Match!" : String(winnerId) === String(p1.userId) ? `${p1.userName} Wins!` : `${p2.userName} Wins!`}
             </h1>
-            <p style={{ color: "var(--text2)", fontSize: 15, margin: "0 0 16px" }}>
+            <p style={{ color: "var(--text2)", fontSize: 14.5, margin: "0 0 16px" }}>
               {isTie ? "Both candidates delivered equal performances." : `${isMeWinner ? "Congratulations! You outperformed your opponent." : "Great effort! Practice more to top the next clash."}`}
             </p>
 
             {/* AI Winner Rationale Banner */}
             {matchData?.winnerRationale && (
-              <div style={{ marginTop: 14, padding: "12px 18px", borderRadius: 14, background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.3)", maxWidth: 640, margin: "14px auto 0" }}>
-                <span style={{ fontSize: 11, fontWeight: 800, color: "var(--forge)", fontFamily: "monospace", textTransform: "uppercase" }}>
+              <div style={{ padding: "14px 18px", borderRadius: 10, background: "var(--bg2)", border: "1px solid var(--border)", maxWidth: 640, margin: "14px auto 0" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", fontFamily: "'JetBrains Mono', monospace", textTransform: "uppercase" }}>
                   AI WINNER DECISION RATIONALE
                 </span>
-                <p style={{ fontSize: 13, color: "var(--text)", margin: "4px 0 0", lineHeight: 1.6, fontWeight: 600 }}>
-                  "{matchData.winnerRationale}"
+                <p style={{ fontSize: 13.5, color: "var(--text)", margin: "6px 0 0", lineHeight: 1.6, fontWeight: 500 }}>
+                  &ldquo;{matchData.winnerRationale}&rdquo;
                 </p>
               </div>
             )}
 
             {/* Score Comparison Pods */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, maxWidth: 540, margin: "24px auto 0" }}>
+            <div className="grid-stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, maxWidth: 540, margin: "24px auto 0" }}>
               {/* Player 1 Pod */}
               <div style={{
-                padding: "20px", borderRadius: 20, background: String(winnerId) === String(p1.userId) ? "rgba(56,189,248,0.12)" : "var(--bg2)",
-                border: String(winnerId) === String(p1.userId) ? "2px solid #38bdf8" : "1px solid var(--border)", textAlign: "center"
+                padding: "20px", borderRadius: 12, background: "var(--bg2)",
+                border: String(winnerId) === String(p1.userId) ? "1.5px solid var(--border-dark)" : "1px solid var(--border)", textAlign: "center"
               }}>
-                <span style={{ fontSize: 12, color: "#38bdf8", fontWeight: 700 }}>{p1.userName}</span>
-                <div style={{ fontFamily: "Syne, sans-serif", fontSize: 36, fontWeight: 800, color: "var(--text)", margin: "4px 0" }}>
+                <span style={{ fontSize: 12.5, color: "var(--text)", fontWeight: 700 }}>{p1.userName}</span>
+                <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 34, fontWeight: 700, color: "var(--text)", margin: "4px 0" }}>
                   {p1Score}
                 </div>
-                <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>Overall Score</span>
+                <span style={{ fontSize: 11.5, color: "var(--text3)", display: "block" }}>Overall Score</span>
                 
                 {p1.evaluation?.timeComplexity && (
-                  <div style={{ marginTop: 10, display: "flex", justifyContent: "center", gap: 6 }}>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(56,189,248,0.15)", color: "#38bdf8", fontFamily: "monospace" }}>
-                      Time: {p1.evaluation.timeComplexity}
-                    </span>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(16,185,129,0.15)", color: "#10b981", fontFamily: "monospace" }}>
-                      Space: {p1.evaluation.spaceComplexity}
-                    </span>
+                  <div style={{ marginTop: 10, display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                    <span className="mono-tag">Time: {p1.evaluation.timeComplexity}</span>
+                    <span className="mono-tag">Space: {p1.evaluation.spaceComplexity}</span>
                   </div>
                 )}
               </div>
 
               {/* Player 2 Pod */}
               <div style={{
-                padding: "20px", borderRadius: 20, background: String(winnerId) === String(p2.userId) ? "rgba(244,63,94,0.12)" : "var(--bg2)",
-                border: String(winnerId) === String(p2.userId) ? "2px solid #f43f5e" : "1px solid var(--border)", textAlign: "center"
+                padding: "20px", borderRadius: 12, background: "var(--bg2)",
+                border: String(winnerId) === String(p2.userId) ? "1.5px solid var(--amber)" : "1px solid var(--border)", textAlign: "center"
               }}>
-                <span style={{ fontSize: 12, color: "#f43f5e", fontWeight: 700 }}>{p2.userName}</span>
-                <div style={{ fontFamily: "Syne, sans-serif", fontSize: 36, fontWeight: 800, color: "var(--text)", margin: "4px 0" }}>
+                <span style={{ fontSize: 12.5, color: "var(--amber)", fontWeight: 700 }}>{p2.userName}</span>
+                <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 34, fontWeight: 700, color: "var(--text)", margin: "4px 0" }}>
                   {p2Score}
                 </div>
-                <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>Overall Score</span>
+                <span style={{ fontSize: 11.5, color: "var(--text3)", display: "block" }}>Overall Score</span>
 
                 {p2.evaluation?.timeComplexity && (
-                  <div style={{ marginTop: 10, display: "flex", justifyContent: "center", gap: 6 }}>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(244,63,94,0.15)", color: "#f43f5e", fontFamily: "monospace" }}>
-                      Time: {p2.evaluation.timeComplexity}
-                    </span>
-                    <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(16,185,129,0.15)", color: "#10b981", fontFamily: "monospace" }}>
-                      Space: {p2.evaluation.spaceComplexity}
-                    </span>
+                  <div style={{ marginTop: 10, display: "flex", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+                    <span className="mono-tag">Time: {p2.evaluation.timeComplexity}</span>
+                    <span className="mono-tag">Space: {p2.evaluation.spaceComplexity}</span>
                   </div>
                 )}
               </div>
@@ -198,7 +190,7 @@ export default function ClashResultPage() {
 
           {/* Performance Radar */}
           <div className="glass" style={{ borderRadius: 24, padding: 24, border: "1px solid var(--border)", marginBottom: 32 }}>
-            <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 16, fontWeight: 700, color: "var(--text)", textAlign: "center", margin: "0 0 16px" }}>
+            <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: "var(--text)", textAlign: "center", margin: "0 0 16px" }}>
               Side-by-Side Skill Radar
             </h3>
             <DualRadar
@@ -211,7 +203,7 @@ export default function ClashResultPage() {
 
           {/* Per-Question Side-by-Side Answer Comparison */}
           <div style={{ marginBottom: 32 }}>
-            <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text)", marginBottom: 16 }}>
+            <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text)", marginBottom: 16 }}>
               Per-Question Comparative Breakdown
             </h3>
 
@@ -224,7 +216,7 @@ export default function ClashResultPage() {
                   <span style={{ fontSize: 11, fontFamily: "monospace", color: "#f43f5e", fontWeight: 700 }}>
                     QUESTION {i + 1}
                   </span>
-                  <h4 style={{ fontFamily: "Syne, sans-serif", fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "6px 0 16px" }}>
+                  <h4 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "6px 0 16px" }}>
                     {q.question_text}
                   </h4>
 
@@ -269,9 +261,9 @@ export default function ClashResultPage() {
               style={{ padding: "11px 22px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text2)", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
               ← Dashboard
             </button>
-            <Link to="/clash" className="btn-press glow-red-sm"
-              style={{ padding: "11px 22px", borderRadius: 12, background: "linear-gradient(135deg, #f43f5e, #e11d48)", color: "#fff", textDecoration: "none", fontSize: 14, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8 }}>
-              Play Another Clash <MotionIcon icon={Swords} size={16} animate="hover" />
+            <Link to="/clash" className="btn-press"
+              style={{ padding: "10px 20px", borderRadius: 10, background: "var(--forge)", border: "1px solid var(--border-dark)", color: "var(--forge-contrast)", textDecoration: "none", fontSize: 13.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 8 }}>
+              Play Another Clash <MotionIcon icon={Swords} size={15} animate="hover" />
             </Link>
           </div>
         </main>

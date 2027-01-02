@@ -126,8 +126,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
         justifyContent: "center",
         padding: 24,
         background: "rgba(0, 0, 0, 0.75)",
-        backdropFilter: "blur(8px)",
-      }}
+        }}
     >
       <div
         className="glass"
@@ -145,7 +144,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
         </div>
         <h3
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 800,
             fontSize: 22,
             color: "var(--text)",
@@ -243,8 +242,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
                 padding: "6px 10px",
                 borderRadius: 999,
                 background: "rgba(0,0,0,0.65)",
-                backdropFilter: "blur(4px)",
-              }}
+                }}
             >
               <MotionIcon icon={Mic} size={14} color="#fff" />
               <div
@@ -279,13 +277,14 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
                 disabled={testing}
                 className="btn-press"
                 style={{
-                  padding: "13px",
-                  borderRadius: 14,
-                  border: "none",
-                  background: "linear-gradient(135deg, #38bdf8, #0284c7)",
-                  color: "#fff",
-                  fontFamily: "Syne, sans-serif",
-                  fontWeight: 700,
+                  minHeight: 46,
+                  padding: "0 16px",
+                  borderRadius: 10,
+                  border: "1px solid var(--border-dark)",
+                  background: "var(--forge)",
+                  color: "var(--forge-contrast)",
+                  fontFamily: "'Plus Jakarta Sans', sans-serif",
+                  fontWeight: 600,
                   fontSize: 15,
                   cursor: "pointer",
                   display: "inline-flex",
@@ -325,15 +324,16 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
             <button
               type="button"
               onClick={onReady}
-              className="btn-press glow-blue-sm"
+              className="btn-press"
               style={{
-                padding: "13px",
-                borderRadius: 14,
-                border: "none",
-                background: "linear-gradient(135deg, #34d399, #10b981)",
-                color: "#fff",
-                fontFamily: "Syne, sans-serif",
-                fontWeight: 800,
+                minHeight: 46,
+                padding: "0 16px",
+                borderRadius: 10,
+                border: "1px solid var(--green)",
+                background: "var(--green)",
+                color: "#fafaf9",
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontWeight: 600,
                 fontSize: 15,
                 cursor: "pointer",
                 display: "inline-flex",
@@ -343,7 +343,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
               }}
             >
               <MotionIcon icon={CheckCircle2} size={18} />
-              <span>Devices Ready — Start Interview</span>
+              <span>Devices ready, start interview</span>
               <MotionIcon icon={Rocket} size={18} animate="bounce" />
             </button>
           )}

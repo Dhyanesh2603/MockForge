@@ -1,172 +1,309 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import api from "../../services/api";
 
-/**
- * CodeCompilerSandbox — Dynamic Multi-Language Sandbox & Custom Input Runner
- */
+export const STARTER_TEMPLATES = {
+  python: `import sys
+import math
+import collections
+import heapq
+import itertools
+import bisect
+from typing import List, Dict, Set, Optional
+
+def solve():
+    # Read standard input
+    input_text = sys.stdin.read().strip()
+    if not input_text:
+        return
+
+    # Write your solution logic here
+    print(input_text[::-1])
+
+if __name__ == '__main__':
+    solve()
+`,
+  cpp: `#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+#include <unordered_map>
+#include <unordered_set>
+#include <queue>
+#include <stack>
+#include <cmath>
+
+using namespace std;
+
+string reverseString(string s) {
+    reverse(s.begin(), s.end());
+    return s;
+}
+
+int main() {
+    ios_base::sync_with_stdio(false);
+    cin.tie(NULL);
+
+    string input;
+    if (cin >> input) {
+        cout << reverseString(input) << endl;
+    } else {
+        cout << "Hello, World!" << endl;
+    }
+
+    return 0;
+}
+`,
+  java: `import java.util.*;
+import java.io.*;
+
+public class Solution {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        if (scanner.hasNextLine()) {
+            String line = scanner.nextLine();
+            StringBuilder sb = new StringBuilder(line);
+            System.out.println(sb.reverse().toString());
+        } else {
+            System.out.println("Java Solution Ready");
+        }
+    }
+}
+`,
+  javascript: `const fs = require('fs');
+
+function solve() {
+    const input = fs.readFileSync(0, 'utf-8').trim();
+    if (input) {
+        console.log(input.split('').reverse().join(''));
+    } else {
+        console.log("JavaScript Solution Ready");
+    }
+}
+
+solve();
+`,
+};
+
 export default function CodeCompilerSandbox({
   initialLanguage = "javascript",
   defaultCode = "",
   onCodeChange = () => {},
   onSubmitSolution = () => {},
 }) {
-  const [language, setLanguage] = useState(initialLanguage);
-  const [code, setCode] = useState(defaultCode !== undefined ? defaultCode : "");
-  const [customInput, setCustomInput] = useState("");
+  const normInitLang = (initialLanguage || "javascript").toLowerCase();
+  const initKey = normInitLang.includes("python")
+    ? "python"
+    : normInitLang.includes("cpp") || normInitLang.includes("c++")
+    ? "cpp"
+    : normInitLang.includes("java")
+    ? "java"
+    : "javascript";
+
+  const [language, setLanguage] = useState(initKey);
+  const [code, setCode] = useState(defaultCode || STARTER_TEMPLATES[initKey] || "");
+  const [customInput, setCustomInput] = useState("Hello");
   const [activeConsoleTab, setActiveConsoleTab] = useState("output"); // "output" | "input"
   const [output, setOutput] = useState("");
-  const [testResults, setTestResults] = useState(null);
+  const [executionMeta, setExecutionMeta] = useState(null);
   const [isExecuting, setIsExecuting] = useState(false);
 
   const textareaRef = useRef(null);
+  const gutterRef = useRef(null);
+
+  // Sync external code change when switching questions
+  useEffect(() => {
+    if (defaultCode !== undefined && defaultCode !== "") {
+      setCode(defaultCode);
+    } else {
+      setCode(STARTER_TEMPLATES[language] || "");
+    }
+  }, [defaultCode]);
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
-    onCodeChange(code, newLang);
+    const newStarter = STARTER_TEMPLATES[newLang] || "";
+    // If current code was empty or default starter of another lang, replace with new starter
+    const isDefault = Object.values(STARTER_TEMPLATES).some((t) => t.trim() === code.trim()) || !code.trim();
+    const nextCode = isDefault ? newStarter : code;
+    setCode(nextCode);
+    onCodeChange(nextCode, newLang);
     setOutput("");
-    setTestResults(null);
+    setExecutionMeta(null);
   };
 
   const handleCodeEdit = (val) => {
     setCode(val);
     onCodeChange(val, language);
+  };
 
-    // Auto-scroll editor as user types towards bottom
-    if (textareaRef.current) {
-      const el = textareaRef.current;
-      const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-      if (isNearBottom) {
-        el.scrollTop = el.scrollHeight;
+  // Synchronize Line Numbers Gutter Scroll
+  const handleScroll = () => {
+    if (textareaRef.current && gutterRef.current) {
+      gutterRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  };
+
+  // Keyboard Shortcuts: Tab (4 spaces), Auto-indent on Enter, Auto-closing pairs
+  const handleKeyDown = (e) => {
+    const el = textareaRef.current;
+    if (!el) return;
+
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const val = el.value;
+
+    // 1. Tab key — Insert 4 spaces
+    if (e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey) {
+        // Shift+Tab: Unindent
+        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        if (val.substring(lineStart, lineStart + 4) === "    ") {
+          const updated = val.substring(0, lineStart) + val.substring(lineStart + 4);
+          handleCodeEdit(updated);
+          setTimeout(() => {
+            el.selectionStart = el.selectionEnd = Math.max(lineStart, start - 4);
+          }, 0);
+        }
+      } else {
+        // Tab: Insert 4 spaces
+        const updated = val.substring(0, start) + "    " + val.substring(end);
+        handleCodeEdit(updated);
+        setTimeout(() => {
+          el.selectionStart = el.selectionEnd = start + 4;
+        }, 0);
+      }
+      return;
+    }
+
+    // 2. Enter key — Smart indentation for Python (after :) and C++/Java/JS (after {)
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+      const currentLine = val.substring(lineStart, start);
+      const indentMatch = currentLine.match(/^\s*/);
+      let indent = indentMatch ? indentMatch[0] : "";
+
+      const prevChar = val[start - 1] || "";
+      const nextChar = val[end] || "";
+
+      // If user presses enter inside { | }
+      if ((prevChar === "{" && nextChar === "}") || (prevChar === "(" && nextChar === ")") || (prevChar === "[" && nextChar === "]")) {
+        const updated = val.substring(0, start) + "\n" + indent + "    \n" + indent + val.substring(end);
+        handleCodeEdit(updated);
+        setTimeout(() => {
+          el.selectionStart = el.selectionEnd = start + 1 + indent.length + 4;
+        }, 0);
+        return;
+      }
+
+      // Check if current line ends with ':' (Python) or '{' (C++/Java/JS)
+      const trimmed = currentLine.trimEnd();
+      if (trimmed.endsWith(":") || trimmed.endsWith("{")) {
+        indent += "    ";
+      }
+
+      const updated = val.substring(0, start) + "\n" + indent + val.substring(end);
+      handleCodeEdit(updated);
+      setTimeout(() => {
+        el.selectionStart = el.selectionEnd = start + 1 + indent.length;
+      }, 0);
+      return;
+    }
+
+    // 3. Auto-closing pairs: (), [], {}, "", '', ``
+    const pairs = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "`": "`" };
+    if (pairs[e.key]) {
+      e.preventDefault();
+      const closeChar = pairs[e.key];
+      const selected = val.substring(start, end);
+      const updated = val.substring(0, start) + e.key + selected + closeChar + val.substring(end);
+      handleCodeEdit(updated);
+      setTimeout(() => {
+        el.selectionStart = start + 1;
+        el.selectionEnd = end + 1;
+      }, 0);
+      return;
+    }
+
+    // 4. Skip over closing bracket if typed
+    if ([")", "]", "}", '"', "'", "`"].includes(e.key) && val[start] === e.key && start === end) {
+      e.preventDefault();
+      el.selectionStart = el.selectionEnd = start + 1;
+      return;
+    }
+
+    // 5. Backspace removing matching pair
+    if (e.key === "Backspace" && start === end && start > 0) {
+      const charBefore = val[start - 1];
+      const charAfter = val[start];
+      if (pairs[charBefore] && pairs[charBefore] === charAfter) {
+        e.preventDefault();
+        const updated = val.substring(0, start - 1) + val.substring(start + 1);
+        handleCodeEdit(updated);
+        setTimeout(() => {
+          el.selectionStart = el.selectionEnd = start - 1;
+        }, 0);
       }
     }
   };
 
-  // Dynamic Code Execution Engine
-  const runCode = () => {
+  // Real Sandbox Execution Engine (Native Clang++ / Python 3 / OpenJDK / Node.js)
+  const runCode = async () => {
     setIsExecuting(true);
     setActiveConsoleTab("output");
-    setOutput("Compiling & executing code...");
-    setTestResults(null);
+    setOutput("Compiling & executing in isolated sandbox...");
+    setExecutionMeta(null);
 
-    setTimeout(() => {
-      try {
-        const cleanCode = (code || "").trim();
-        if (!cleanCode) {
-          setOutput("[Info]: Code box is empty. Type your solution in the editor box above and click 'Run Code'.");
-          setTestResults({ passed: false, tests: [{ name: "Code Validation", status: "EMPTY CODE BOX" }] });
-          return;
-        }
+    const startTime = Date.now();
 
-        const logs = [];
-        const stdinStr = (customInput || "").trim();
-
-        if (language === "javascript") {
-          const customConsole = {
-            log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(" ")),
-            error: (...args) => logs.push("[ERROR] " + args.join(" ")),
-            warn: (...args) => logs.push("[WARN] " + args.join(" ")),
-          };
-
-          try {
-            const runFn = new Function("console", "stdin", code);
-            runFn(customConsole, stdinStr);
-            setOutput(logs.join("\n") || "Program executed cleanly with 0 exit errors.");
-            setTestResults({ passed: true, tests: [{ name: "JS Execution", status: "PASSED" }] });
-          } catch (err) {
-            setOutput(`Runtime Error: ${err.message}`);
-            setTestResults({ passed: false, tests: [{ name: "JS Execution", status: "ERROR: " + err.message }] });
-          }
-        } else {
-          // Dynamic Transpiler & Evaluator for Java, C++, Python
-          const variableMap = {};
-          if (stdinStr) {
-            variableMap["stdin"] = !isNaN(Number(stdinStr)) ? Number(stdinStr) : stdinStr;
-          }
-
-          // Parse variable declarations (e.g. `int num = 5;` or `num = 5` or `String text = "hello";`)
-          const varRegex = /(?:int|double|float|String|var|let|const)?\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*=\s*(.+?);?$/gm;
-          let varMatch;
-          while ((varMatch = varRegex.exec(code)) !== null) {
-            const varName = varMatch[1].trim();
-            let varValStr = varMatch[2].trim();
-
-            if (varValStr.includes("Scanner") || varValStr.includes("nextInt") || varValStr.includes("nextLine") || varValStr.includes("input()")) {
-              variableMap[varName] = variableMap["stdin"] !== undefined ? variableMap["stdin"] : 5;
-            } else {
-              varValStr = varValStr.replace(/;$/, "").trim();
-              if (!isNaN(Number(varValStr))) {
-                variableMap[varName] = Number(varValStr);
-              } else if ((varValStr.startsWith('"') && varValStr.endsWith('"')) || (varValStr.startsWith("'") && varValStr.endsWith("'"))) {
-                variableMap[varName] = varValStr.slice(1, -1);
-              } else if (variableMap[varValStr] !== undefined) {
-                variableMap[varName] = variableMap[varValStr];
-              } else {
-                variableMap[varName] = varValStr;
-              }
-            }
-          }
-
-          const printLines = [];
-
-          // Java: System.out.println(...)
-          const javaPrints = [...code.matchAll(/System\.out\.println\s*\((.*?)\);/g)];
-          javaPrints.forEach(m => {
-            let expr = m[1].trim();
-            if (variableMap[expr] !== undefined) {
-              printLines.push(String(variableMap[expr]));
-            } else {
-              try {
-                const keys = Object.keys(variableMap);
-                const vals = Object.values(variableMap);
-                const evalFn = new Function(...keys, `return ${expr};`);
-                printLines.push(String(evalFn(...vals)));
-              } catch (e) {
-                printLines.push(expr.replace(/^["']|["']$/g, ""));
-              }
-            }
-          });
-
-          // C++: cout << ... << endl;
-          const cppPrints = [...code.matchAll(/cout\s*<<\s*(.*?);/g)];
-          cppPrints.forEach(m => {
-            let rawExpr = m[1].replace(/<<\s*endl/g, "").trim();
-            const parts = rawExpr.split("<<").map(p => p.trim());
-            const outParts = parts.map(p => {
-              if (variableMap[p] !== undefined) return variableMap[p];
-              if (p.startsWith('"') && p.endsWith('"')) return p.slice(1, -1);
-              return p;
-            });
-            printLines.push(outParts.join(""));
-          });
-
-          // Python: print(...)
-          if (language === "python") {
-            const pyPrints = [...code.matchAll(/print\s*\((.*?)\)/g)];
-            pyPrints.forEach(m => {
-              let expr = m[1].trim();
-              if (variableMap[expr] !== undefined) {
-                printLines.push(String(variableMap[expr]));
-              } else {
-                printLines.push(expr.replace(/^["']|["']$/g, ""));
-              }
-            });
-          }
-
-          if (printLines.length > 0) {
-            setOutput(`[Build Success]: Compiled cleanly with ${language === "java" ? "javac" : language === "cpp" ? "g++" : "python3"}.\nProgram output:\n${printLines.join("\n")}`);
-            setTestResults({ passed: true, tests: [{ name: "Compilation & Run", status: "PASSED" }] });
-          } else {
-            setOutput(`[Build Success]: Binary compiled cleanly with 0 compilation errors.`);
-            setTestResults({ passed: true, tests: [{ name: "Compilation", status: "PASSED" }] });
-          }
-        }
-      } catch (err) {
-        setOutput(`Compilation/Runtime Error: ${err.message}`);
-        setTestResults({ passed: false, tests: [{ name: "Execution", status: "ERROR: " + err.message }] });
-      } finally {
+    try {
+      const cleanCode = (code || "").trim();
+      if (!cleanCode) {
+        setOutput("[Notice]: Code editor is empty. Enter code to execute.");
+        setExecutionMeta({ status: "EMPTY", timeMs: 0 });
         setIsExecuting(false);
+        return;
       }
-    }, 250);
+
+      const res = await api.post("/interviews/coding/execute", {
+        language,
+        code: cleanCode,
+        stdin: customInput,
+        timeoutMs: 7000,
+      });
+
+      const data = res.data;
+      const durationMs = data.executionTimeMs || Date.now() - startTime;
+
+      if (data.status === "COMPILATION_ERROR") {
+        setOutput(`[Compilation Error]:\n${data.stderr || data.stdout}`);
+        setExecutionMeta({ status: "COMPILATION_ERROR", timeMs: durationMs, exitCode: data.exitCode });
+      } else if (data.status === "TIME_LIMIT_EXCEEDED") {
+        setOutput(`[Time Limit Exceeded]: Process exceeded maximum execution time.\n${data.stderr || ""}`);
+        setExecutionMeta({ status: "TIME_LIMIT_EXCEEDED", timeMs: durationMs, exitCode: 124 });
+      } else if (!data.success || data.status === "RUNTIME_ERROR") {
+        const out = data.stdout ? `Standard Output:\n${data.stdout}\n\n` : "";
+        const err = data.stderr ? `Runtime Error / Traceback:\n${data.stderr}` : "Exited with non-zero code.";
+        setOutput(`${out}${err}`);
+        setExecutionMeta({ status: "RUNTIME_ERROR", timeMs: durationMs, exitCode: data.exitCode });
+      } else {
+        const resultOut = data.stdout || "[Process exited cleanly with no stdout]";
+        setOutput(resultOut);
+        setExecutionMeta({ status: "SUCCESS", timeMs: durationMs, exitCode: 0 });
+      }
+    } catch (err) {
+      console.error("Execution error:", err);
+      const errMsg = err.response?.data?.error || err.message || "Failed to contact code execution server.";
+      setOutput(`[Execution Exception]: ${errMsg}`);
+      setExecutionMeta({ status: "ERROR", timeMs: Date.now() - startTime, exitCode: 1 });
+    } finally {
+      setIsExecuting(false);
+    }
   };
+
+  const lineCount = Math.max(1, (code || "").split("\n").length);
+  const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1);
 
   return (
     <div
@@ -174,11 +311,11 @@ export default function CodeCompilerSandbox({
         display: "flex",
         flexDirection: "column",
         height: "100%",
-        borderRadius: 20,
-        background: "var(--bg2)",
+        borderRadius: 14,
+        background: "var(--bg)",
         border: "1px solid var(--border)",
         overflow: "hidden",
-        boxShadow: "0 16px 40px rgba(0,0,0,0.15)",
+        boxShadow: "0 4px 20px rgba(0,0,0,0.06)",
       }}
     >
       {/* Top Header Bar Controls */}
@@ -187,68 +324,140 @@ export default function CodeCompilerSandbox({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "10px 18px",
+          padding: "8px 16px",
           background: "var(--surface)",
           borderBottom: "1px solid var(--border)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--forge)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="16 18 22 12 16 6" />
-            <polyline points="8 6 2 12 8 18" />
-          </svg>
-          <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
-            Code Editor Frame
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 600,
+              color: "var(--text)",
+            }}
+          >
+            <span style={{ fontFamily: "monospace", color: "var(--text3)" }}>&lt;/&gt;</span>
+            <span>Solution Editor</span>
+          </div>
+
+          <span style={{ fontSize: 11, color: "var(--text3)", fontFamily: "monospace" }}>
+            {lineCount} {lineCount === 1 ? "line" : "lines"}
           </span>
         </div>
 
-        {/* Compiler Selector */}
-        <select
-          value={language}
-          onChange={(e) => handleLanguageChange(e.target.value)}
-          style={{
-            padding: "5px 12px",
-            borderRadius: 8,
-            background: "var(--bg3)",
-            border: "1px solid var(--border)",
-            color: "var(--accent-cyan)",
-            fontSize: 12,
-            fontWeight: 700,
-            fontFamily: "monospace",
-            outline: "none",
-            cursor: "pointer",
-          }}
-        >
-          <option value="javascript">JavaScript (ES6)</option>
-          <option value="python">Python 3.11</option>
-          <option value="cpp">C++ 20 (GCC)</option>
-          <option value="java">Java 21 (OpenJDK)</option>
-        </select>
+        {/* Actions: Reset Starter Template + Compiler Selector */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            title="Reset to clean template with standard imports"
+            onClick={() => handleLanguageChange(language)}
+            className="btn-press"
+            style={{
+              padding: "4px 10px",
+              borderRadius: 8,
+              background: "var(--bg2)",
+              border: "1px solid var(--border)",
+              color: "var(--text2)",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Reset Template
+          </button>
+
+          <select
+            value={language}
+            onChange={(e) => handleLanguageChange(e.target.value)}
+            style={{
+              padding: "5px 12px",
+              borderRadius: 8,
+              background: "var(--bg2)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+              fontSize: 12,
+              fontWeight: 600,
+              fontFamily: "monospace",
+              outline: "none",
+              cursor: "pointer",
+            }}
+          >
+            <option value="python">Python 3.13</option>
+            <option value="cpp">C++ 20 (Clang / GCC)</option>
+            <option value="java">Java 21 (OpenJDK)</option>
+            <option value="javascript">JavaScript (Node.js)</option>
+          </select>
+        </div>
       </div>
 
-      {/* Code Textarea */}
-      <div style={{ flex: 1, minHeight: 280, position: "relative", display: "flex", flexDirection: "column" }}>
+      {/* Editor Frame with Line Numbers Gutter */}
+      <div
+        style={{
+          flex: 1,
+          minHeight: 280,
+          position: "relative",
+          display: "flex",
+          background: "var(--bg)",
+          overflow: "hidden",
+        }}
+      >
+        {/* Line Numbers Gutter */}
+        <div
+          ref={gutterRef}
+          style={{
+            width: 48,
+            padding: "16px 8px 16px 0",
+            boxSizing: "border-box",
+            background: "var(--surface)",
+            borderRight: "1px solid var(--border)",
+            color: "var(--text3)",
+            fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
+            fontSize: 13,
+            lineHeight: "22px",
+            textAlign: "right",
+            userSelect: "none",
+            overflow: "hidden",
+          }}
+        >
+          {lineNumbers.map((num) => (
+            <div key={num} style={{ height: 22 }}>
+              {num}
+            </div>
+          ))}
+        </div>
+
+        {/* Code Input Textarea */}
         <textarea
           ref={textareaRef}
           value={code}
           onChange={(e) => handleCodeEdit(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onScroll={handleScroll}
           placeholder="Write your solution code here..."
           spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
           style={{
             flex: 1,
             width: "100%",
             height: "100%",
             boxSizing: "border-box",
-            background: "var(--bg)",
+            background: "transparent",
             color: "var(--text)",
-            fontFamily: "Consolas, Monaco, 'JetBrains Mono', monospace",
+            fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
             fontSize: 13,
-            lineHeight: 1.65,
-            padding: 18,
+            lineHeight: "22px",
+            padding: "16px 18px",
             border: "none",
             outline: "none",
             resize: "none",
             overflowY: "auto",
+            whiteSpace: "pre",
+            tabSize: 4,
           }}
         />
       </div>
@@ -261,10 +470,10 @@ export default function CodeCompilerSandbox({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "4px 16px 0",
+          padding: "2px 14px 0",
         }}
       >
-        <div style={{ display: "flex", gap: 12 }}>
+        <div style={{ display: "flex", gap: 10 }}>
           <button
             type="button"
             onClick={() => setActiveConsoleTab("output")}
@@ -272,15 +481,15 @@ export default function CodeCompilerSandbox({
               padding: "6px 12px",
               background: "transparent",
               border: "none",
-              borderBottom: activeConsoleTab === "output" ? "2px solid var(--forge)" : "2px solid transparent",
-              color: activeConsoleTab === "output" ? "var(--forge)" : "var(--text3)",
-              fontSize: 11,
-              fontWeight: 700,
+              borderBottom: activeConsoleTab === "output" ? "2px solid var(--text)" : "2px solid transparent",
+              color: activeConsoleTab === "output" ? "var(--text)" : "var(--text3)",
+              fontSize: 12,
+              fontWeight: 600,
               fontFamily: "monospace",
               cursor: "pointer",
             }}
           >
-            Console Output
+            Terminal Output
           </button>
 
           <button
@@ -290,46 +499,74 @@ export default function CodeCompilerSandbox({
               padding: "6px 12px",
               background: "transparent",
               border: "none",
-              borderBottom: activeConsoleTab === "input" ? "2px solid var(--accent-cyan)" : "2px solid transparent",
-              color: activeConsoleTab === "input" ? "var(--accent-cyan)" : "var(--text3)",
-              fontSize: 11,
-              fontWeight: 700,
+              borderBottom: activeConsoleTab === "input" ? "2px solid var(--text)" : "2px solid transparent",
+              color: activeConsoleTab === "input" ? "var(--text)" : "var(--text3)",
+              fontSize: 12,
+              fontWeight: 600,
               fontFamily: "monospace",
               cursor: "pointer",
             }}
           >
-            Custom Input (stdin)
+            Custom Stdin
           </button>
         </div>
 
-        {testResults && (
-          <span style={{ color: testResults.passed ? "var(--green)" : "var(--red)", fontWeight: 800, fontSize: 10, fontFamily: "monospace" }}>
-            {testResults.passed ? "COMPILED CLEANLY" : "ERROR"}
-          </span>
+        {/* Execution Metadata Pill */}
+        {executionMeta && (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontFamily: "monospace" }}>
+            <span
+              style={{
+                padding: "2px 8px",
+                borderRadius: 6,
+                fontWeight: 700,
+                background:
+                  executionMeta.status === "SUCCESS"
+                    ? "var(--green-subtle)"
+                    : executionMeta.status === "TIME_LIMIT_EXCEEDED"
+                    ? "var(--amber-subtle)"
+                    : "var(--red-subtle)",
+                color:
+                  executionMeta.status === "SUCCESS"
+                    ? "var(--green)"
+                    : executionMeta.status === "TIME_LIMIT_EXCEEDED"
+                    ? "var(--amber)"
+                    : "var(--red)",
+              }}
+            >
+              {executionMeta.status === "SUCCESS"
+                ? `EXIT 0 (${executionMeta.timeMs}ms)`
+                : executionMeta.status === "COMPILATION_ERROR"
+                ? "COMPILATION ERROR"
+                : executionMeta.status === "TIME_LIMIT_EXCEEDED"
+                ? "TIME LIMIT"
+                : `ERROR (EXIT ${executionMeta.exitCode ?? 1})`}
+            </span>
+          </div>
         )}
       </div>
 
-      {/* Output Console / Custom Input Box */}
+      {/* Output Console / Stdin Box */}
       <div
         style={{
-          height: 120,
-          background: "var(--bg3)",
+          height: 130,
+          background: "var(--bg2)",
           borderTop: "1px solid var(--border)",
           padding: 12,
           overflowY: "auto",
-          fontFamily: "monospace",
+          fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
           fontSize: 12,
+          lineHeight: 1.5,
         }}
       >
         {activeConsoleTab === "output" ? (
-          <pre style={{ margin: 0, color: "var(--text2)", whiteSpace: "pre-wrap" }}>
-            {output || "// Click Run Code to test compilation and output..."}
+          <pre style={{ margin: 0, color: "var(--text)", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+            {output || "// Click 'Run Code' to execute against native sandbox compiler..."}
           </pre>
         ) : (
           <textarea
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
-            placeholder="Type custom test input here (e.g. 5, hello, [1, 2, 3])..."
+            placeholder="Pass custom standard input (stdin) lines here..."
             style={{
               width: "100%",
               height: "100%",
@@ -338,7 +575,7 @@ export default function CodeCompilerSandbox({
               border: "none",
               outline: "none",
               color: "var(--text)",
-              fontFamily: "monospace",
+              fontFamily: "'JetBrains Mono', Consolas, Monaco, monospace",
               fontSize: 12,
               resize: "none",
             }}
@@ -346,7 +583,7 @@ export default function CodeCompilerSandbox({
         )}
       </div>
 
-      {/* Bottom Frame Bar Action Controls */}
+      {/* Bottom Action Controls */}
       <div
         style={{
           display: "flex",
@@ -364,38 +601,56 @@ export default function CodeCompilerSandbox({
           disabled={isExecuting}
           className="btn-press"
           style={{
-            padding: "8px 18px",
+            padding: "8px 20px",
             borderRadius: 10,
-            background: "linear-gradient(135deg, #0ba5ec, #0284c7)",
-            border: "none",
-            color: "#fff",
+            background: "var(--bg2)",
+            border: "1px solid var(--border)",
+            color: "var(--text)",
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: isExecuting ? "not-allowed" : "pointer",
-            display: "flex",
+            display: "inline-flex",
             alignItems: "center",
             gap: 6,
           }}
         >
-          {isExecuting ? "Executing..." : "Run Code"}
+          {isExecuting ? (
+            <>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="asp">
+                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
+                <path d="M12 2a10 10 0 0 1 10 10" />
+              </svg>
+              <span>Running...</span>
+            </>
+          ) : (
+            <>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <span>Run Code</span>
+            </>
+          )}
         </button>
 
         <button
           type="button"
           onClick={() => onSubmitSolution(code, language)}
-          className="bg-forge-gradient btn-press"
+          className="btn-press"
           style={{
             padding: "8px 22px",
             borderRadius: 10,
             border: "none",
-            color: "#fff",
+            background: "var(--text)",
+            color: "var(--bg)",
             fontSize: 13,
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: "pointer",
-            boxShadow: "0 4px 14px rgba(99,102,241,0.35)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
           }}
         >
-          Submit Code
+          <span>Submit Solution</span>
         </button>
       </div>
     </div>

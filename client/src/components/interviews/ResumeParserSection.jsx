@@ -69,7 +69,7 @@ export default function ResumeParserSection({ onResumeParsed = () => {} }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
         <MotionIcon icon={FileText} size={22} color="var(--forge)" animate="hover" />
         <div>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
             AI Resume & Portfolio Weakness Matcher
           </h3>
           <p style={{ margin: 0, fontSize: 12, color: "var(--text3)" }}>
@@ -104,21 +104,23 @@ export default function ResumeParserSection({ onResumeParsed = () => {} }) {
         disabled={isParsing || !resumeText.trim()}
         className="btn-press"
         style={{
-          padding: "8px 18px",
+          minHeight: 42,
+          padding: "0 18px",
           borderRadius: 10,
-          background: "linear-gradient(135deg,#0ba5ec,#065986)",
-          border: "none",
-          color: "#fff",
-          fontSize: 13,
-          fontWeight: 700,
-          cursor: "pointer",
+          background: "var(--forge)",
+          border: "1px solid var(--border-dark)",
+          color: "var(--forge-contrast)",
+          fontSize: 14,
+          fontWeight: 600,
+          cursor: isParsing || !resumeText.trim() ? "not-allowed" : "pointer",
+          opacity: isParsing || !resumeText.trim() ? 0.55 : 1,
           display: "inline-flex",
           alignItems: "center",
           gap: 8,
         }}
       >
         <MotionIcon icon={Search} size={15} animate={isParsing ? "spin" : "hover"} />
-        <span>{isParsing ? "Analyzing Resume..." : "Analyze Resume & Tailor Interview"}</span>
+        <span>{isParsing ? "Analyzing resume..." : "Analyze resume and tailor interview"}</span>
       </button>
 
       {/* Parsed Result Card */}
@@ -127,9 +129,9 @@ export default function ResumeParserSection({ onResumeParsed = () => {} }) {
           style={{
             marginTop: 16,
             padding: 16,
-            borderRadius: 14,
-            background: "rgba(11,165,236,0.06)",
-            border: "1px solid rgba(11,165,236,0.25)",
+            borderRadius: 10,
+            background: "var(--bg2)",
+            border: "1px solid var(--border)",
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>

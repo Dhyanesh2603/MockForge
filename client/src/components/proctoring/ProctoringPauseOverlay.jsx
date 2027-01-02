@@ -46,9 +46,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
         style={{
           position: "absolute",
           inset: 0,
-          background: "rgba(0, 0, 0, 0.85)",
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
+          background: "rgba(9, 9, 11, 0.72)",
         }}
       />
 
@@ -58,11 +56,11 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
           position: "relative",
           maxWidth: 440,
           width: "100%",
-          borderRadius: 24,
-          padding: "48px 36px 40px",
-          background: "linear-gradient(145deg, rgba(30, 30, 40, 0.95), rgba(20, 20, 28, 0.98))",
-          border: "1px solid rgba(248, 113, 113, 0.3)",
-          boxShadow: "0 32px 80px rgba(0, 0, 0, 0.6), 0 0 60px rgba(248, 113, 113, 0.1)",
+          borderRadius: 14,
+          padding: "40px 32px 32px",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          boxShadow: "var(--shadow-md)",
           textAlign: "center",
         }}
       >
@@ -85,7 +83,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
 
         <h2
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 800,
             fontSize: 22,
             color: "#f87171",
@@ -98,7 +96,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
 
         <p
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 600,
             fontSize: 14,
             color: "#fbbf24",

@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children }) {
     return (
       <div
         style={{
-          minHeight: "100vh",
+          minHeight: "100dvh",
           background: "var(--bg)",
           display: "flex",
           alignItems: "center",
@@ -43,7 +43,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />;
   }
 
   return children;

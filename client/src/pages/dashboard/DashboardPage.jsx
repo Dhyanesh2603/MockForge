@@ -1,313 +1,478 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileText, CheckCircle2, Clock, Star, Lightbulb, Check, TrendingUp, TrendingDown, Brain, Sparkles } from "lucide-react";
-import MotionIcon from "../../components/common/MotionIcon";
+import {
+  TrendingUp,
+  TrendingDown,
+  Plus,
+  ArrowRight,
+  Search,
+} from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
 import NavBar from "../../components/NavBar";
 
-const S=(d,s=16)=><svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d}/></svg>;
-const PlusI=()=>S("M12 5v14M5 12h14",15);
-const ArrR =()=>S("M5 12h14M12 5l7 7-7 7",13);
+/* ── Compact Metric Cell (inside hairline-divided summary bar) ─────────────── */
+function MetricCell({ label, value, sub, tone = "neutral" }) {
+  const toneColor =
+    tone === "green"
+      ? "var(--green)"
+      : tone === "amber"
+      ? "var(--amber)"
+      : "var(--text)";
 
-/* ── Mini trend sparkline ──────────────────── */
-function Spark({ scores }) {
-  if(!scores||scores.length<2) return null;
-  const w=80,h=28,pad=3;
-  const min=Math.min(...scores),max=Math.max(...scores);
-  const range=max-min||1;
-  const pts=scores.map((s,i)=>{
-    const x=pad+(i/(scores.length-1))*(w-pad*2);
-    const y=pad+(1-(s-min)/range)*(h-pad*2);
-    return `${x},${y}`;
-  }).join(" ");
-  const trend=scores[scores.length-1]>scores[0];
-  return(
-    <svg width={w} height={h} style={{overflow:"visible"}}>
-      <polyline points={pts} fill="none" stroke={trend?"#34d399":"#f87171"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-/* ── Skill radar (mini) ─────────────────────── */
-function MiniRadar({ barItems }) {
-  const [anim,setAnim]=useState(false);
-  useEffect(()=>{const t=setTimeout(()=>setAnim(true),500);return()=>clearTimeout(t);},[]);
-  const labels=barItems.map(b=>b.label.split(" ")[0]);
-  const vals=barItems.map(b=>b.value/100);
-  const cx=100,cy=100,R=78;
-  const angle=(i)=>((i/labels.length)*2*Math.PI)-Math.PI/2;
-  const pt=(i,r)=>{const a=angle(i);return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
-  const poly=(points)=>points.map(p=>p.join(",")).join(" ");
-  const filledPts=vals.map((v,i)=>pt(i,anim?v*R:0));
-  return(
-    <svg viewBox="0 0 200 200" width="100%" style={{maxWidth:200,display:"block",margin:"0 auto"}}>
-      {[.25,.5,.75,1].map(l=>(
-        <polygon key={l} points={poly(labels.map((_,i)=>pt(i,l*R)))} fill="none" stroke="var(--border)" strokeWidth="1"/>
-      ))}
-      {labels.map((_,i)=>{const[x,y]=pt(i,R);return<line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--border)" strokeWidth="1"/>;} )}
-      <polygon points={poly(filledPts)} fill="rgba(var(--forge-rgb),.15)" stroke="var(--forge)" strokeWidth="2"
-        style={{transition:"all 1.1s cubic-bezier(.4,0,.2,1)"}}/>
-      {filledPts.map(([x,y],i)=>(
-        <circle key={i} cx={x} cy={y} r="3.5" fill="var(--forge)" stroke="var(--bg)" strokeWidth="1.5"
-          style={{transition:"all 1.1s cubic-bezier(.4,0,.2,1)"}}/>
-      ))}
-      {labels.map((l,i)=>{const[x,y]=pt(i,R+13);return<text key={i} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize="9" fill="var(--text3)" fontFamily="DM Sans,sans-serif">{l}</text>;})}
-    </svg>
-  );
-}
-
-/* ── Stat card ───────────────────────────────── */
-function Stat({icon: Icon,label,value,sub,ac}){
-  const bg={blue:"rgba(56,189,248,.1)",green:"rgba(52,211,153,.1)",amber:"rgba(251,191,36,.1)",violet:"rgba(167,139,250,.1)"};
-  const br={blue:"rgba(56,189,248,.22)",green:"rgba(52,211,153,.22)",amber:"rgba(251,191,36,.22)",violet:"rgba(167,139,250,.22)"};
-  const tc={blue:"#38bdf8",green:"#34d399",amber:"#fbbf24",violet:"#a78bfa"};
-  return(
-    <div className="glass btn-press" style={{borderRadius:18,padding:"18px 20px",border:`1px solid ${br[ac]}`,background:bg[ac],transition:"all .3s",cursor:"default"}}
-      onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow="0 10px 30px rgba(0,0,0,.15)"}}
-      onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.boxShadow="none"}}
-    >
-      <div style={{marginBottom:10}}><MotionIcon icon={Icon} size={22} color={tc[ac]} animate="hover" /></div>
-      <p style={{fontSize:12,color:"var(--text3)",margin:"0 0 4px"}}>{label}</p>
-      <p style={{fontFamily:"Syne,sans-serif",fontWeight:700,fontSize:26,color:tc[ac],margin:"0 0 2px"}}>{value}</p>
-      {sub&&<p style={{fontSize:11,color:"var(--text3)",margin:0}}>{sub}</p>}
-    </div>
-  );
-}
-
-/* ── Interview card ──────────────────────────── */
-function Card({interview}){
-  const done=interview.status==="completed";
-  const s=interview.overall_score;
-  const sc=s>=75?"#34d399":s>=50?"#fbbf24":"#f87171";
-  const sb=s>=75?"rgba(52,211,153,.1)":s>=50?"rgba(251,191,36,.1)":"rgba(248,113,113,.1)";
-  const sbr=s>=75?"rgba(52,211,153,.25)":s>=50?"rgba(251,191,36,.25)":"rgba(248,113,113,.25)";
-  const dc=interview.difficulty==="Hard"?"#f87171":interview.difficulty==="Medium"?"#fbbf24":"#34d399";
-  return(
-    <div className="glass" style={{borderRadius:20,padding:20,border:"1px solid var(--border)",display:"flex",flexDirection:"column",transition:"all .3s"}}
-      onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-4px)";e.currentTarget.style.borderColor="rgba(var(--forge-rgb),.3)";e.currentTarget.style.boxShadow="0 16px 48px rgba(0,0,0,.18)"}}
-      onMouseLeave={e=>{e.currentTarget.style.transform="none";e.currentTarget.style.borderColor="var(--border)";e.currentTarget.style.boxShadow="none"}}
-    >
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14}}>
-        <div style={{flex:1,minWidth:0}}>
-          <h3 style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:16,color:"var(--text)",margin:"0 0 8px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{interview.role}</h3>
-          <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
-            <span style={{fontSize:11,padding:"2px 9px",borderRadius:999,background:`${dc}18`,color:dc,border:`1px solid ${dc}38`,fontWeight:600}}>{interview.difficulty}</span>
-            <span style={{fontSize:11,padding:"2px 9px",borderRadius:999,background:done?"rgba(52,211,153,.1)":"rgba(251,191,36,.1)",color:done?"#34d399":"#fbbf24",border:done?"1px solid rgba(52,211,153,.28)":"1px solid rgba(251,191,36,.28)",fontWeight:600,display:"inline-flex",alignItems:"center",gap:4}}>
-              {done ? <><MotionIcon icon={Check} size={11} color="#34d399" /> Done</> : <><MotionIcon icon={Clock} size={11} color="#fbbf24" /> Progress</>}
-            </span>
-          </div>
-        </div>
-        {done&&typeof s==="number"&&(
-          <div style={{textAlign:"center",background:sb,border:`1px solid ${sbr}`,borderRadius:12,padding:"7px 11px",marginLeft:12,flexShrink:0}}>
-            <p style={{fontFamily:"monospace",fontWeight:700,fontSize:20,color:sc,margin:0,lineHeight:1}}>{s}</p>
-            <p style={{fontSize:10,color:"var(--text3)",margin:"2px 0 0"}}>/100</p>
-          </div>
-        )}
-      </div>
-      <p style={{fontSize:12,color:"var(--text3)",margin:"0 0 3px",fontFamily:"monospace",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{interview.tech_stack}</p>
-      <p style={{fontSize:12,color:"var(--text3)",margin:"0 0 14px"}}>{new Date(interview.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"2-digit"})}</p>
-      {done&&typeof s==="number"&&(
-        <div style={{height:4,background:"var(--border)",borderRadius:999,marginBottom:14,overflow:"hidden"}}>
-          <div style={{height:"100%",width:`${s}%`,background:sc,borderRadius:999,transition:"width 1s ease"}}/>
-        </div>
-      )}
-      <div style={{marginTop:"auto"}}>
-        {done?(
-          <Link to={`/results/${interview.id}`} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,padding:"9px",borderRadius:12,background:"rgba(var(--forge-rgb),.09)",border:"1px solid rgba(var(--forge-rgb),.22)",color:"var(--forge)",textDecoration:"none",fontSize:13,fontWeight:600,transition:"all .2s"}}
-            onMouseEnter={e=>e.currentTarget.style.background="rgba(var(--forge-rgb),.16)"}
-            onMouseLeave={e=>e.currentTarget.style.background="rgba(var(--forge-rgb),.09)"}
-          >View Report <ArrR/></Link>
-        ):(
-          <Link to={`/interviews/${interview.id}`} className="bg-forge-gradient" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,padding:"9px",borderRadius:12,color:"#fff",textDecoration:"none",fontSize:13,fontWeight:600,transition:"opacity .2s"}}
-            onMouseEnter={e=>e.currentTarget.style.opacity=".88"}
-            onMouseLeave={e=>e.currentTarget.style.opacity="1"}
-          >Continue <ArrR/></Link>
+  return (
+    <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 6 }}>
+      <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text2)" }}>{label}</span>
+      <div className="tabular-nums" style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontWeight: 700, fontSize: 28, lineHeight: 1.1, color: toneColor }}>
+          {value}
+        </span>
+        {sub && (
+          <span style={{ fontSize: 14, color: "var(--text3)" }}>
+            {sub}
+          </span>
         )}
       </div>
     </div>
   );
 }
 
-/* ── Skeleton ────────────────────────────────── */
-const Skel=()=><div className="glass shimmer-bg" style={{borderRadius:20,height:200,border:"1px solid var(--border)"}}/>;
+/* ── Interview Session Row (Clean hairline table row, no card soup) ────────── */
+function InterviewRow({ interview }) {
+  const done = interview.status === "completed";
+  const score = interview.overall_score;
+  const scoreColor = score >= 75 ? "var(--green)" : score >= 50 ? "var(--amber)" : "var(--red)";
 
-/* ── Main ────────────────────────────────────── */
-export default function DashboardPage(){
-  const {user,loading}=useAuth(); const navigate=useNavigate();
-  const [interviews,setInterviews]=useState([]);
-  const [pageLoading,setPageLoading]=useState(true);
-  const [filter,setFilter]=useState("all");
+  const diffColor =
+    interview.difficulty === "Hard"
+      ? "var(--red)"
+      : interview.difficulty === "Medium"
+      ? "var(--amber)"
+      : "var(--green)";
 
-  useEffect(()=>{if(!loading&&!user)navigate("/login");},[user,loading,navigate]);
-  useEffect(()=>{
-    const fetch=async()=>{
-      try{const token=await user.getIdToken();const r=await api.get("/interviews",{headers:{Authorization:`Bearer ${token}`}});setInterviews(r.data.interviews);}
-      catch(e){console.error(e);}finally{setPageLoading(false);}
+  return (
+    <div
+      className="ruled-row"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "minmax(200px, 2fr) minmax(110px, 0.9fr) minmax(110px, 0.9fr) minmax(80px, 0.7fr) auto",
+        alignItems: "center",
+        gap: 16,
+        padding: "16px 12px",
+      }}
+    >
+      <div style={{ minWidth: 0 }}>
+        <div
+          style={{
+            fontWeight: 600,
+            fontSize: 16,
+            color: "var(--text)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {interview.role}
+        </div>
+        <div
+          style={{
+            fontSize: 14,
+            color: "var(--text3)",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {interview.tech_stack}
+        </div>
+      </div>
+
+      <div style={{ fontSize: 14, fontWeight: 600, color: diffColor }}>
+        {interview.difficulty}
+      </div>
+
+      <div style={{ fontSize: 14, fontWeight: 500, color: done ? "var(--green)" : "var(--amber)" }}>
+        {done ? "Completed" : "In progress"}
+      </div>
+
+      <div className="tabular-nums" style={{ fontSize: 16, fontWeight: 700, textAlign: "right", color: done && typeof score === "number" ? scoreColor : "var(--text3)" }}>
+        {done && typeof score === "number" ? `${score}/100` : "—"}
+      </div>
+
+      <div style={{ justifySelf: "end" }}>
+        {done ? (
+          <Link
+            to={`/results/${interview.id}`}
+            className="btn-press"
+            style={{
+              minHeight: 40,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "0 14px",
+              borderRadius: 10,
+              background: "var(--bg2)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+              textDecoration: "none",
+              fontSize: 14,
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span>View report</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        ) : (
+          <Link
+            to={`/interviews/${interview.id}`}
+            className="btn-press"
+            style={{
+              minHeight: 40,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "0 14px",
+              borderRadius: 10,
+              background: "var(--forge)",
+              border: "1px solid var(--border-dark)",
+              color: "var(--forge-contrast)",
+              textDecoration: "none",
+              fontSize: 14,
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span>Resume</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const SkeletonRow = () => (
+  <div
+    style={{
+      height: 72,
+      borderBottom: "1px solid var(--border)",
+      background: "var(--surface-subtle)",
+    }}
+  />
+);
+
+const QUICK_LAUNCH = [
+  { to: "/adaptive", title: "Adaptive practice", desc: "Dynamic voice and text Q&A" },
+  { to: "/coding/new", title: "Coding arena", desc: "Python, C++, Java, and JS sandbox" },
+  { to: "/clash", title: "1v1 clash", desc: "Live head-to-head room" },
+  { to: "/analytics", title: "Analytics", desc: "Speech, gaze, and score trends" },
+];
+
+export default function DashboardPage() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [interviews, setInterviews] = useState([]);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [filter, setFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  useEffect(() => {
+    if (!loading && !user) navigate("/login");
+  }, [user, loading, navigate]);
+
+  useEffect(() => {
+    const fetchInterviews = async () => {
+      try {
+        const token = await user.getIdToken();
+        const r = await api.get("/interviews", { headers: { Authorization: `Bearer ${token}` } });
+        setInterviews(r.data.interviews || []);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setPageLoading(false);
+      }
     };
-    if(user)fetch();
-  },[user]);
+    if (user) fetchInterviews();
+  }, [user]);
 
-  const total=interviews.length;
-  const completed=interviews.filter(i=>i.status==="completed").length;
-  const inProg=total-completed;
-  const scored=interviews.filter(i=>i.status==="completed"&&typeof i.overall_score==="number");
-  const avg=scored.length>0?Math.round(scored.reduce((a,i)=>a+i.overall_score,0)/scored.length):0;
-  const trend=scored.slice(-5).map(i=>i.overall_score);
-  const filtered=filter==="all"?interviews:interviews.filter(i=>i.status===filter);
+  const total = interviews.length;
+  const completed = interviews.filter((i) => i.status === "completed").length;
+  const inProg = total - completed;
+  const scored = interviews.filter((i) => i.status === "completed" && typeof i.overall_score === "number");
+  const avg = scored.length > 0 ? Math.round(scored.reduce((a, i) => a + i.overall_score, 0) / scored.length) : 0;
+  const trend = scored.slice(-5).map((i) => i.overall_score);
 
-  // Synthetic skill data from avg
-  const skillBars=[
-    {label:"Technical",value:Math.min(Math.round(avg*.95+3),100),color:"#38bdf8"},
-    {label:"Communication",value:Math.min(Math.round(avg*.9+5),100),color:"#34d399"},
-    {label:"Clarity",value:Math.min(Math.round(avg*1.02+1),100),color:"#a78bfa"},
-    {label:"Depth",value:Math.min(Math.round(avg*.88+6),100),color:"#fbbf24"},
-    {label:"Examples",value:Math.min(Math.round(avg*.92+2),100),color:"#fb923c"},
-  ];
+  const filtered = interviews.filter((item) => {
+    const matchesStatus = filter === "all" || item.status === filter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      (item.role || "").toLowerCase().includes(q) ||
+      (item.tech_stack || "").toLowerCase().includes(q);
+    return matchesStatus && matchesQuery;
+  });
 
-  if(loading) return(
-    <div style={{minHeight:"100vh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
-      <div style={{width:40,height:40,borderRadius:"50%",border:"2px solid var(--forge)",borderTopColor:"transparent"}} className="asp"/>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: "50%",
+            border: "2px solid var(--border-strong)",
+            borderTopColor: "var(--text)",
+          }}
+          className="asp"
+        />
+      </div>
+    );
+  }
 
-  return(
-    <div style={{minHeight:"100vh",background:"var(--bg)"}}>
-      <NavBar/>
+  return (
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--text)" }}>
+      <NavBar />
 
-      <main style={{maxWidth:1200,margin:"0 auto",padding:"36px 24px 80px"}}>
-        {/* Header */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:36,flexWrap:"wrap",gap:16}}>
+      <main id="main-content" style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px 80px" }}>
+        {/* Direct Workspace Header (No eyebrow kicker, no marketing hero) */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 24, flexWrap: "wrap", gap: 16 }}>
           <div>
-            <p style={{fontFamily:"monospace",fontSize:11,color:"var(--forge)",textTransform:"uppercase",letterSpacing:".1em",margin:"0 0 8px"}}>Dashboard</p>
-            <h1 style={{fontFamily:"Syne,sans-serif",fontWeight:700,fontSize:"clamp(1.7rem,3vw,2.4rem)",color:"var(--text)",margin:"0 0 6px",display:"flex",alignItems:"center",gap:8}}>
-              Hey, {user?.displayName?.split(" ")[0]} <MotionIcon icon={Sparkles} size={24} color="var(--forge)" animate="hover" />
+            <h1 style={{ fontWeight: 700, fontSize: "clamp(1.75rem, 3vw, 2.25rem)", color: "var(--text)", margin: "0 0 6px" }}>
+              Welcome back, {user?.displayName?.split(" ")[0] || "Engineer"}
             </h1>
-            <p style={{color:"var(--text2)",fontSize:14,margin:0}}>
-              {avg>0?`Your average score is ${avg}/100. `:""}Track progress and jump back in.
+            <p style={{ color: "var(--text2)", fontSize: 16, margin: 0 }}>
+              {avg > 0 ? `Average score ${avg}/100 across ${scored.length} evaluated session${scored.length !== 1 ? "s" : ""}. ` : ""}
+              Launch a practice mode or resume a previous session.
             </p>
           </div>
-          <Link to="/create-interview" className="bg-forge-gradient glow-blue-sm btn-press"
-            style={{display:"flex",alignItems:"center",gap:8,color:"#fff",textDecoration:"none",fontSize:14,fontWeight:600,padding:"11px 22px",borderRadius:14,whiteSpace:"nowrap",transition:"opacity .2s"}}>
-            <PlusI/> New Interview
+
+          <Link
+            to="/create-interview"
+            className="btn-press"
+            style={{
+              minHeight: 44,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              background: "var(--forge)",
+              color: "var(--forge-contrast)",
+              border: "1px solid var(--border-dark)",
+              textDecoration: "none",
+              fontSize: 14,
+              fontWeight: 600,
+              padding: "0 18px",
+              borderRadius: 10,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>New mock interview</span>
           </Link>
         </div>
 
-        {/* Stats */}
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(170px,1fr))",gap:14,marginBottom:36}}>
-          <Stat icon={FileText} label="Total" value={total} ac="blue"/>
-          <Stat icon={CheckCircle2} label="Completed" value={completed} sub={total>0?`${Math.round((completed/total)*100)}%`:""} ac="green"/>
-          <Stat icon={Clock} label="In Progress" value={inProg} ac="amber"/>
-          <Stat icon={Star} label="Avg Score" value={avg>0?avg:"—"} sub={avg>0?"/100":""} ac="violet"/>
-        </div>
+        {/* Unified Summary Metrics Strip (Hairline divided, tabular-nums) */}
+        <section aria-label="Summary metrics" style={{ marginBottom: 28 }}>
+          <div
+            className="workbench-panel"
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              overflow: "hidden",
+            }}
+          >
+            <MetricCell label="Total sessions" value={total} />
+            <MetricCell
+              label="Completed"
+              value={completed}
+              sub={total > 0 ? `${Math.round((completed / total) * 100)}%` : ""}
+              tone="green"
+            />
+            <MetricCell label="In progress" value={inProg} tone={inProg > 0 ? "amber" : "neutral"} />
+            <MetricCell label="Average score" value={avg > 0 ? avg : "—"} sub={avg > 0 ? "/100" : ""} />
+          </div>
+        </section>
 
-        {/* Skills + trend row */}
-        {avg>0&&(
-          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,marginBottom:36}}>
-            {/* Skill overview */}
-            <div className="glass" style={{borderRadius:22,padding:24,border:"1px solid var(--border)"}}>
-              <p style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:15,color:"var(--text)",margin:"0 0 6px"}}>Skill Profile</p>
-              <p style={{fontSize:13,color:"var(--text3)",margin:"0 0 16px"}}>Based on your {scored.length} completed interview{scored.length!==1?"s":""}</p>
-              <div style={{display:"flex",gap:20,alignItems:"center"}}>
-                <div style={{flexShrink:0}}>
-                  <MiniRadar barItems={skillBars}/>
+        {/* Quick-Launch Horizontal Strip */}
+        <section aria-label="Quick launch" style={{ marginBottom: 32 }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              borderTop: "1px solid var(--border)",
+              borderBottom: "1px solid var(--border)",
+            }}
+          >
+            {QUICK_LAUNCH.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="ruled-row"
+                style={{
+                  padding: "16px 14px",
+                  textDecoration: "none",
+                  color: "inherit",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  borderBottom: "none",
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>{item.title}</div>
+                  <div style={{ fontSize: 14, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {item.desc}
+                  </div>
                 </div>
-                <div style={{flex:1,display:"flex",flexDirection:"column",gap:8}}>
-                  {skillBars.map(({label,value,color})=>(
-                    <div key={label}>
-                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:3}}>
-                        <span style={{fontSize:12,color:"var(--text2)"}}>{label}</span>
-                        <span style={{fontSize:12,fontFamily:"monospace",fontWeight:700,color}}>{value}</span>
-                      </div>
-                      <div style={{height:5,background:"var(--bg3)",borderRadius:999,overflow:"hidden"}}>
-                        <div className="chart-bar" style={{height:"100%",background:color,borderRadius:999,width:`${value}%`}}/>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <ArrowRight size={16} color="var(--text3)" aria-hidden="true" style={{ flexShrink: 0 }} />
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* Compact Score Trend */}
+        {trend.length >= 2 && (
+          <section className="workbench-panel" style={{ padding: "20px 24px", marginBottom: 32 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 8 }}>
+              <div>
+                <h2 style={{ fontSize: 20, fontWeight: 700, margin: "0 0 2px", color: "var(--text)" }}>Recent score trend</h2>
+                <p style={{ fontSize: 14, color: "var(--text3)", margin: 0 }}>Last {trend.length} completed interviews</p>
+              </div>
+              <div className="tabular-nums" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 600 }}>
+                {trend[trend.length - 1] >= trend[0] ? (
+                  <TrendingUp size={16} color="var(--green)" aria-hidden="true" />
+                ) : (
+                  <TrendingDown size={16} color="var(--red)" aria-hidden="true" />
+                )}
+                <span style={{ color: trend[trend.length - 1] >= trend[0] ? "var(--green)" : "var(--red)" }}>
+                  {trend[trend.length - 1] - trend[0] >= 0 ? "+" : ""}
+                  {trend[trend.length - 1] - trend[0]} pts
+                </span>
               </div>
             </div>
 
-            {/* Score trend */}
-            <div className="glass" style={{borderRadius:22,padding:24,border:"1px solid var(--border)"}}>
-              <p style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:15,color:"var(--text)",margin:"0 0 6px"}}>Score Trend</p>
-              <p style={{fontSize:13,color:"var(--text3)",margin:"0 0 20px"}}>Last {trend.length} sessions</p>
-              {trend.length>=2?(
-                <>
-                  <div style={{display:"flex",alignItems:"flex-end",gap:6,height:80,marginBottom:12}}>
-                    {trend.map((s,i)=>{
-                      const col=s>=75?"#34d399":s>=50?"#fbbf24":"#f87171";
-                      return(
-                        <div key={i} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:4}}>
-                          <span style={{fontSize:11,fontFamily:"monospace",fontWeight:700,color:col}}>{s}</span>
-                          <div style={{width:"100%",background:col,borderRadius:"6px 6px 0 0",height:`${(s/100)*64}px`,transition:`height 1s cubic-bezier(.4,0,.2,1) ${i*.1}s`,minHeight:4}}/>
-                        </div>
-                      );
-                    })}
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 76 }}>
+              {trend.map((s, i) => {
+                const col = s >= 75 ? "var(--green)" : s >= 50 ? "var(--amber)" : "var(--red)";
+                return (
+                  <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                    <span className="tabular-nums" style={{ fontSize: 14, fontWeight: 600, color: col }}>{s}</span>
+                    <div style={{ width: "100%", background: col, borderRadius: "6px 6px 0 0", height: `${Math.max(8, (s / 100) * 48)}px`, opacity: 0.85 }} />
                   </div>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                    <span style={{fontSize:12,color:"var(--text3)",display:"inline-flex",alignItems:"center",gap:4}}>
-                      {trend[trend.length-1]>trend[0]?<><MotionIcon icon={TrendingUp} size={13} color="#34d399" /> Improving!</>:<><MotionIcon icon={TrendingDown} size={13} color="#f87171" /> Keep practicing</>}
-                    </span>
-                    <span style={{fontSize:12,fontFamily:"monospace",color:"var(--text2)"}}>
-                      Δ {trend[trend.length-1]-trend[0]>0?"+":""}{trend[trend.length-1]-trend[0]}
-                    </span>
-                  </div>
-                </>
-              ):(
-                <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:80}}>
-                  <p style={{color:"var(--text3)",fontSize:13}}>Complete 2+ interviews to see trend</p>
-                </div>
-              )}
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-              {/* Weakest skill callout */}
-              {skillBars.length>0&&(
-                <div style={{marginTop:20,padding:"12px 14px",borderRadius:14,background:"rgba(var(--forge-rgb),.07)",border:"1px solid rgba(var(--forge-rgb),.18)"}}>
-                  <p style={{fontSize:13,color:"var(--forge)",margin:"0 0 4px",fontWeight:600,display:"flex",alignItems:"center",gap:6}}>
-                    <MotionIcon icon={Lightbulb} size={14} color="var(--forge)" /> Top improvement area
-                  </p>
-                  <p style={{fontSize:13,color:"var(--text2)",margin:0}}>
-                    {skillBars.sort((a,b)=>a.value-b.value)[0].label} — score {skillBars.sort((a,b)=>a.value-b.value)[0].value}/100
-                  </p>
-                </div>
-              )}
+        {/* Interview History */}
+        <section aria-label="Interview history">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, flexWrap: "wrap", gap: 12 }}>
+            <h2 style={{ fontWeight: 700, fontSize: 20, color: "var(--text)", margin: 0 }}>Interview history</h2>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <Search size={16} color="var(--text3)" aria-hidden="true" style={{ position: "absolute", left: 12, pointerEvents: "none" }} />
+                <input
+                  type="search"
+                  aria-label="Search interviews by role or stack"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by role or stack..."
+                  style={{
+                    minHeight: 42,
+                    padding: "0 12px 0 36px",
+                    borderRadius: 10,
+                    fontSize: 16,
+                    width: 240,
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                  }}
+                />
+              </div>
+
+              {/* Connected Segmented Filter Control */}
+              <div role="tablist" aria-label="Filter by status" style={{ display: "flex", gap: 2, background: "var(--bg2)", border: "1px solid var(--border)", borderRadius: 12, padding: 4 }}>
+                {[
+                  ["all", "All"],
+                  ["completed", "Completed"],
+                  ["started", "In progress"],
+                ].map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === v}
+                    onClick={() => setFilter(v)}
+                    className="btn-press"
+                    style={{
+                      minHeight: 34,
+                      padding: "0 14px",
+                      borderRadius: 8,
+                      border: "none",
+                      cursor: "pointer",
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: filter === v ? "var(--forge-contrast)" : "var(--text2)",
+                      background: filter === v ? "var(--forge)" : "transparent",
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        )}
 
-        {/* Interview list */}
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20,flexWrap:"wrap",gap:12}}>
-          <h2 style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:20,color:"var(--text)",margin:0}}>Interview History</h2>
-          <div style={{display:"flex",gap:4,background:"var(--bg2)",border:"1px solid var(--border)",borderRadius:12,padding:4}}>
-            {[["all","All"],["completed","Completed"],["started","In Progress"]].map(([v,l])=>(
-              <button key={v} onClick={()=>setFilter(v)} className={filter===v?"bg-forge-gradient btn-press":"btn-press"}
-                style={{padding:"6px 14px",borderRadius:9,border:"none",cursor:"pointer",fontSize:12,fontWeight:600,
-                        color:filter===v?"#fff":"var(--text2)",background:filter===v?"":"transparent",transition:"all .2s"}}>
-                {l}
-              </button>
-            ))}
+          <div style={{ overflowX: "auto" }}>
+            {pageLoading ? (
+              <div style={{ borderTop: "1px solid var(--border)" }}>
+                {[1, 2, 3].map((i) => (
+                  <SkeletonRow key={i} />
+                ))}
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="workbench-panel" style={{ padding: "48px 24px", textAlign: "center" }}>
+                <h3 style={{ fontWeight: 700, fontSize: 20, color: "var(--text)", margin: "0 0 8px" }}>
+                  {searchQuery.trim() ? "No matching sessions" : "No interviews yet"}
+                </h3>
+                <p style={{ color: "var(--text2)", fontSize: 16, maxWidth: "46ch", margin: "0 auto 24px" }}>
+                  {searchQuery.trim()
+                    ? "Try clearing your search filter or switching tabs."
+                    : "Create your first mock interview or jump straight into Adaptive Practice or Coding Arena."}
+                </p>
+                <Link
+                  to="/create-interview"
+                  className="btn-press"
+                  style={{
+                    minHeight: 44,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "var(--forge)",
+                    color: "var(--forge-contrast)",
+                    border: "1px solid var(--border-dark)",
+                    textDecoration: "none",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    padding: "0 20px",
+                    borderRadius: 10,
+                  }}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Create first interview</span>
+                </Link>
+              </div>
+            ) : (
+              <div style={{ borderTop: "1px solid var(--border)", minWidth: 640 }}>
+                {filtered.map((item) => (
+                  <InterviewRow key={item.id} interview={item} />
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-
-        {pageLoading?(
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:18}}>
-            {[1,2,3].map(i=><Skel key={i}/>)}
-          </div>
-        ):filtered.length===0?(
-          <div className="glass" style={{borderRadius:22,padding:"60px 24px",textAlign:"center",border:"1px solid var(--border)"}}>
-            <div style={{marginBottom:16}}><MotionIcon icon={Brain} size={48} color="var(--forge)" animate="pulse" /></div>
-            <h3 style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:20,color:"var(--text)",marginBottom:8}}>No interviews yet</h3>
-            <p style={{color:"var(--text2)",fontSize:14,marginBottom:24,maxWidth:320,margin:"0 auto 24px"}}>Create your first mock interview and start sharpening your skills.</p>
-            <Link to="/create-interview" className="bg-forge-gradient btn-press"
-              style={{display:"inline-flex",alignItems:"center",gap:8,color:"#fff",textDecoration:"none",fontSize:14,fontWeight:600,padding:"10px 22px",borderRadius:12}}>
-              <PlusI/> Create First Interview
-            </Link>
-          </div>
-        ):(
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:18}}>
-            {filtered.map(i=><Card key={i.id} interview={i}/>)}
-          </div>
-        )}
+        </section>
       </main>
     </div>
   );

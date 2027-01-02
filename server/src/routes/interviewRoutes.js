@@ -17,6 +17,8 @@ import {
   generateSwotAnalysis,
 } from "../services/aiService.js";
 
+import { executeCode } from "../services/codeExecutionService.js";
+
 const router = express.Router();
 
 router.post(
@@ -31,7 +33,8 @@ router.get(
   fetchUserInterviews
 );
 
-router.post("/coding/generate", authMiddleware, async (req, res) => {
+// POST /coding/generate — Open access for guest & user practice rounds
+router.post("/coding/generate", async (req, res) => {
   try {
     const { topic, difficulty, numQuestions } = req.body;
     const challenges = await generateCodingChallenge({ topic, difficulty, numQuestions });
@@ -39,6 +42,18 @@ router.post("/coding/generate", authMiddleware, async (req, res) => {
   } catch (err) {
     console.error("Generate coding route error:", err);
     res.status(500).json({ error: "Failed to generate AI coding challenge." });
+  }
+});
+
+// POST /coding/execute — Real sandbox compiler & runner (Python, C++, Java, JS)
+router.post("/coding/execute", async (req, res) => {
+  try {
+    const { language, code, stdin = "", timeoutMs = 6000 } = req.body;
+    const result = await executeCode({ language, code, stdin, timeoutMs });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error("Execute code route error:", err);
+    res.status(500).json({ success: false, error: err.message, status: "SERVER_ERROR" });
   }
 });
 

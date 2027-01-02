@@ -107,9 +107,9 @@ export default function ClashWaitingRoomPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ width: 40, height: 40, borderRadius: "50%", border: "2px solid #f43f5e", borderTopColor: "transparent", margin: "0 auto 12px" }} className="asp" />
+          <div style={{ width: 36, height: 36, borderRadius: "50%", border: "2px solid var(--border-strong)", borderTopColor: "var(--text)", margin: "0 auto 12px" }} className="asp" />
           <p style={{ color: "var(--text2)", fontSize: 14 }}>Connecting to Clash Lobby...</p>
         </div>
       </div>
@@ -120,32 +120,32 @@ export default function ClashWaitingRoomPage() {
   const guestUser = participants.find((p) => String(p.user_id) !== String(room?.host_user_id));
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
       <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "relative", zIndex: 1 }}>
         <NavBar showLogout={false} onLogoClick={() => setShowExitModal(true)} />
 
-        <main style={{ maxWidth: 760, margin: "0 auto", padding: "40px 24px 80px" }}>
+        <main id="main-content" style={{ maxWidth: 760, margin: "0 auto", padding: "36px 24px 80px" }}>
           {/* Room Banner */}
-          <div className="glass glow-red-sm" style={{ borderRadius: 24, padding: 28, border: "1px solid var(--border)", textAlign: "center", marginBottom: 28 }}>
-            <span style={{ fontSize: 12, fontFamily: "monospace", color: "#f43f5e", fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em" }}>
+          <div className="crisp-card" style={{ padding: 28, textAlign: "center", marginBottom: 24 }}>
+            <span className="mono-tag" style={{ display: "inline-block", marginBottom: 10 }}>
               MATCH LOBBY · {room?.difficulty?.toUpperCase()}
             </span>
-            <h1 style={{ fontFamily: "Syne, sans-serif", fontSize: 28, fontWeight: 800, color: "var(--text)", margin: "8px 0 4px" }}>
+            <h1 style={{ fontSize: 26, fontWeight: 700, color: "var(--text)", margin: "0 0 6px" }}>
               {room?.role}
             </h1>
-            <p style={{ fontSize: 13, color: "var(--text2)", margin: "0 0 20px" }}>
+            <p style={{ fontSize: 13.5, color: "var(--text2)", margin: "0 0 20px" }}>
               Tech Stack: {room?.tech_stack} · {questions.length} Questions
             </p>
 
             {/* Room Code Badge */}
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "8px 16px", borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
-              <span style={{ fontSize: 12, color: "var(--text3)", fontWeight: 600 }}>ROOM CODE:</span>
-              <span style={{ fontFamily: "monospace", fontWeight: 800, fontSize: 18, color: "#f43f5e", letterSpacing: ".1em" }}>{roomCode}</span>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 10, padding: "8px 14px", borderRadius: 10, background: "var(--bg2)", border: "1px solid var(--border)" }}>
+              <span style={{ fontSize: 11.5, color: "var(--text3)", fontWeight: 600, fontFamily: "'JetBrains Mono', monospace" }}>ROOM CODE</span>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fontSize: 17, color: "var(--text)", letterSpacing: ".08em" }}>{roomCode}</span>
               <button
                 onClick={copyRoomCode}
                 className="btn-press"
-                style={{ padding: "4px 10px", borderRadius: 8, border: "none", background: "var(--surface)", color: "var(--text2)", fontSize: 12, cursor: "pointer" }}
+                style={{ padding: "5px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}
               >
                 {copied ? (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -183,42 +183,42 @@ export default function ClashWaitingRoomPage() {
           {/* Countdown Overlay */}
           {countdown !== null && (
             <div style={{
-              borderRadius: 20, padding: 20, background: "linear-gradient(135deg, #f43f5e, #e11d48)", color: "#fff",
-              textAlign: "center", marginBottom: 28, fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 22
+              borderRadius: 14, padding: 18, background: "var(--forge)", color: "var(--forge-contrast)",
+              textAlign: "center", marginBottom: 24, fontWeight: 700, fontSize: 20
             }}>
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                <MotionIcon icon={Rocket} size={22} color="#fff" animate="bounce" /> BOTH PLAYERS READY! Starting in {countdown}...
+                <MotionIcon icon={Rocket} size={20} color="var(--forge-contrast)" animate="bounce" /> BOTH PLAYERS READY! Starting in {countdown}...
               </span>
             </div>
           )}
 
           {/* Player Roster Grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 28 }}>
+          <div className="grid-stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }}>
             {/* Player 1 (Host) */}
-            <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid var(--border)", textAlign: "center" }}>
-              <div style={{ width: 64, height: 64, borderRadius: "50%", background: "linear-gradient(135deg, #38bdf8, #0284c7)", margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, color: "#fff", fontWeight: 700 }}>
+            <div className="crisp-card" style={{ padding: 24, textAlign: "center" }}>
+              <div style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--forge)", color: "var(--forge-contrast)", margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>
                 {hostUser?.user_name?.charAt(0)?.toUpperCase() || "H"}
               </div>
-              <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "rgba(56,189,248,0.15)", color: "#38bdf8", fontWeight: 700 }}>HOST</span>
-              <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "8px 0 4px" }}>
+              <span className="mono-tag">HOST</span>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", margin: "10px 0 4px" }}>
                 {hostUser?.user_name || "Waiting for host..."}
               </h3>
-              <span style={{ fontSize: 12, fontWeight: 600, color: hostUser?.status === "ready" ? "#34d399" : "var(--text3)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                {hostUser?.status === "ready" ? <><MotionIcon icon={Check} size={13} color="#34d399" /> READY</> : <><MotionIcon icon={Clock} size={13} color="var(--text3)" /> Joined (Not Ready)</>}
+              <span style={{ fontSize: 12, fontWeight: 600, color: hostUser?.status === "ready" ? "var(--green)" : "var(--text3)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                {hostUser?.status === "ready" ? <><MotionIcon icon={Check} size={13} color="var(--green)" /> READY</> : <><MotionIcon icon={Clock} size={13} color="var(--text3)" /> Joined (Not Ready)</>}
               </span>
             </div>
 
             {/* Player 2 (Guest) */}
-            <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid var(--border)", textAlign: "center" }}>
-              <div style={{ width: 64, height: 64, borderRadius: "50%", background: guestUser ? "linear-gradient(135deg, #f43f5e, #be123c)" : "var(--bg3)", margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, color: "#fff", fontWeight: 700 }}>
+            <div className="crisp-card" style={{ padding: 24, textAlign: "center" }}>
+              <div style={{ width: 56, height: 56, borderRadius: "50%", background: guestUser ? "var(--amber)" : "var(--bg3)", color: guestUser ? "#fff" : "var(--text3)", margin: "0 auto 12px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace" }}>
                 {guestUser ? guestUser.user_name?.charAt(0)?.toUpperCase() : "?"}
               </div>
-              <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 999, background: "rgba(244,63,94,0.15)", color: "#f43f5e", fontWeight: 700 }}>CHALLENGER</span>
-              <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 16, fontWeight: 700, color: guestUser ? "var(--text)" : "var(--text3)", margin: "8px 0 4px" }}>
+              <span className="mono-tag">CHALLENGER</span>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: guestUser ? "var(--text)" : "var(--text3)", margin: "10px 0 4px" }}>
                 {guestUser?.user_name || "Waiting for opponent..."}
               </h3>
-              <span style={{ fontSize: 12, fontWeight: 600, color: guestUser?.status === "ready" ? "#34d399" : "var(--text3)", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                {guestUser ? (guestUser.status === "ready" ? <><MotionIcon icon={Check} size={13} color="#34d399" /> READY</> : <><MotionIcon icon={Clock} size={13} color="var(--text3)" /> Joined (Not Ready)</>) : "Share room code to invite"}
+              <span style={{ fontSize: 12, fontWeight: 600, color: guestUser?.status === "ready" ? "var(--green)" : "var(--text3)", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                {guestUser ? (guestUser.status === "ready" ? <><MotionIcon icon={Check} size={13} color="var(--green)" /> READY</> : <><MotionIcon icon={Clock} size={13} color="var(--text3)" /> Joined (Not Ready)</>) : "Share room code to invite"}
               </span>
             </div>
           </div>
@@ -230,10 +230,11 @@ export default function ClashWaitingRoomPage() {
               disabled={participants.length < 2 || countdown !== null}
               className="btn-press"
               style={{
-                padding: "14px 40px", borderRadius: 16, border: "none",
-                background: isReady ? "var(--surface)" : "linear-gradient(135deg, #34d399, #10b981)",
-                color: isReady ? "var(--text)" : "#fff",
-                fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer"
+                padding: "12px 32px", borderRadius: 10, border: isReady ? "1px solid var(--border)" : "1px solid var(--border-dark)",
+                background: isReady ? "var(--surface)" : "var(--forge)",
+                color: isReady ? "var(--text)" : "var(--forge-contrast)",
+                fontWeight: 600, fontSize: 14.5, cursor: participants.length < 2 || countdown !== null ? "not-allowed" : "pointer",
+                opacity: participants.length < 2 ? 0.6 : 1,
               }}
             >
               {participants.length < 2
@@ -253,7 +254,6 @@ export default function ClashWaitingRoomPage() {
               inset: 0,
               zIndex: 9999,
               background: "rgba(0,0,0,0.65)",
-              backdropFilter: "blur(8px)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -294,7 +294,7 @@ export default function ClashWaitingRoomPage() {
                 </svg>
               </div>
 
-              <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                 Exit 1v1 Room?
               </h3>
               <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text2)", lineHeight: 1.6 }}>

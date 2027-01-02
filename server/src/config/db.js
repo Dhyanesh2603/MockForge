@@ -1,3 +1,5 @@
+import dns from "node:dns";
+dns.setDefaultResultOrder("verbatim");
 import pg from "pg";
 import dotenv from "dotenv";
 

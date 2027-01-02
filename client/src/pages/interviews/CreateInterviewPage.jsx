@@ -18,39 +18,39 @@ const Chip = ({ label, active, onClick }) => (
     type="button"
     onClick={onClick}
     style={{
-      padding: "5px 13px", borderRadius: 999, cursor: "pointer", fontSize: 12,
-      fontWeight: active ? 600 : 400, transition: "all .18s",
-      border: active ? "none" : "1px solid var(--border)",
-      background: active ? "linear-gradient(135deg,#0ba5ec,#065986)" : "var(--surface)",
-      color: active ? "#fff" : "var(--text2)",
+      padding: "6px 14px", borderRadius: 999, cursor: "pointer", fontSize: 14,
+      fontWeight: active ? 600 : 400, transition: "border-color 150ms ease, background-color 150ms ease, color 150ms ease",
+      border: active ? "1px solid var(--text)" : "1px solid var(--border)",
+      background: active ? "var(--text)" : "var(--surface)",
+      color: active ? "var(--bg)" : "var(--text2)",
     }}
   >{label}</button>
 );
 
 const Label = ({ children }) => (
-  <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+  <label style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
     {children}
   </label>
 );
 
 const inputStyle = {
-  width: "100%", boxSizing: "border-box", borderRadius: 12,
+  width: "100%", boxSizing: "border-box", borderRadius: 10,
   border: "1px solid var(--border)", background: "var(--bg2)",
-  color: "var(--text)", padding: "11px 14px", fontSize: 14, resize: "none",
+  color: "var(--text)", padding: "11px 14px", fontSize: 16, resize: "none",
 };
 
 const StepDot = ({ n, label, active, done }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
     <div style={{
       width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-      fontSize: 12, fontWeight: 700, transition: "all .3s",
+      fontSize: 14, fontWeight: 700, transition: "background-color 180ms ease, border-color 180ms ease, color 180ms ease",
       background: done ? "var(--forge)" : active ? "rgba(var(--forge-rgb),.15)" : "var(--bg2)",
       border: active || done ? "1px solid rgba(var(--forge-rgb),.4)" : "1px solid var(--border)",
-      color: done ? "#fff" : active ? "var(--forge)" : "var(--text3)",
+      color: done ? "var(--forge-contrast)" : active ? "var(--forge)" : "var(--text3)",
     }}>
-      {done ? <MotionIcon icon={Check} size={14} color="#fff" /> : n}
+      {done ? <MotionIcon icon={Check} size={14} color="var(--forge-contrast)" /> : n}
     </div>
-    <span style={{ fontSize: 13, fontWeight: active || done ? 600 : 400, color: active ? "var(--text)" : "var(--text3)" }}>
+    <span style={{ fontSize: 14, fontWeight: active || done ? 600 : 400, color: active ? "var(--text)" : "var(--text3)" }}>
       {label}
     </span>
   </div>
@@ -151,14 +151,14 @@ export default function CreateInterviewPage() {
   const goBack = () => setStep(s => s - 1);
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
-      <div style={{ position: "fixed", top: 0, left: "50%", transform: "translateX(-50%)", width: 560, height: 360, borderRadius: "50%", background: "radial-gradient(circle,rgba(var(--forge-rgb),.07),transparent 70%)", pointerEvents: "none", zIndex: 0 }} />
+    <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
+
+
 
       <div style={{ position: "relative", zIndex: 1 }}>
         <NavBar showLogout={false} />
 
-        <main style={{ maxWidth: 620, margin: "0 auto", padding: "30px 24px 80px" }}>
+        <main id="main-content" style={{ maxWidth: 640, margin: "0 auto", padding: "32px 24px 80px" }}>
           {/* Top back to dashboard link */}
           <button
             onClick={() => navigate("/dashboard")}
@@ -174,12 +174,11 @@ export default function CreateInterviewPage() {
 
           {/* Title */}
           <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <span style={{ fontFamily: "monospace", fontSize: 11, color: "var(--forge)", textTransform: "uppercase", letterSpacing: ".1em" }}>New Session</span>
-            <h1 style={{ fontFamily: "Syne,sans-serif", fontWeight: 700, fontSize: "clamp(1.6rem,3vw,2.2rem)", color: "var(--text)", margin: "10px 0 6px" }}>
-              Create Interview
+            <h1 style={{ fontWeight: 700, fontSize: "clamp(1.75rem,3vw,2.25rem)", color: "var(--text)", margin: "0 0 8px" }}>
+              Create interview
             </h1>
-            <p style={{ color: "var(--text2)", fontSize: 14, margin: 0 }}>
-              More context = smarter, more personalised questions
+            <p style={{ color: "var(--text2)", fontSize: 16, margin: 0 }}>
+              More context produces sharper, more personalized questions.
             </p>
           </div>
 
@@ -193,7 +192,7 @@ export default function CreateInterviewPage() {
           </div>
 
           {/* Card — NOT a form, uses onClick only */}
-          <div className="glass" style={{ borderRadius: 22, padding: 28, border: "1px solid var(--border)" }}>
+          <div className="crisp-card" style={{ padding: 28 }}>
 
             {/* ── STEP 1: Role & Stack ── */}
             {step === 1 && (
@@ -269,10 +268,10 @@ export default function CreateInterviewPage() {
                           border: numQuestions === n ? "1px solid rgba(var(--forge-rgb),.45)" : "1px solid var(--border)",
                           background: numQuestions === n ? "rgba(var(--forge-rgb),.1)" : "var(--surface)",
                           color: numQuestions === n ? "var(--forge)" : "var(--text2)",
-                          transition: "all .2s",
+                          transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",
                         }}
                       >
-                        <p style={{ fontFamily: "Syne,sans-serif", fontWeight: 700, fontSize: 22, margin: "0 0 4px", color: "inherit" }}>{n}</p>
+                        <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 700, fontSize: 22, margin: "0 0 4px", color: "inherit" }}>{n}</p>
                         <p style={{ fontSize: 11, margin: 0, opacity: .7 }}>{n === 5 ? "~15 min" : n === 10 ? "~25 min" : "~40 min"}</p>
                       </button>
                     ))}
@@ -290,11 +289,11 @@ export default function CreateInterviewPage() {
                         padding: "14px 12px", borderRadius: 16, cursor: "pointer", textAlign: "left",
                         border: proctored ? "1px solid #34d399" : "1px solid var(--border)",
                         background: proctored ? "rgba(52,211,153,0.08)" : "var(--surface)",
-                        transition: "all .2s",
+                        transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                        <span style={{ fontFamily: "Syne,sans-serif", fontWeight: 700, fontSize: 14, color: proctored ? "#34d399" : "var(--text)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 700, fontSize: 14, color: proctored ? "#34d399" : "var(--text)", display: "inline-flex", alignItems: "center", gap: 6 }}>
                           <MotionIcon icon={ShieldCheck} size={16} color="#34d399" /> Proctored
                         </span>
                         <span style={{ fontSize: 9, padding: "2px 5px", borderRadius: 4, background: "rgba(52,211,153,0.2)", color: "#34d399", fontWeight: 700 }}>
@@ -313,11 +312,11 @@ export default function CreateInterviewPage() {
                         padding: "14px 12px", borderRadius: 16, cursor: "pointer", textAlign: "left",
                         border: !proctored ? "1px solid var(--forge)" : "1px solid var(--border)",
                         background: !proctored ? "rgba(var(--forge-rgb),0.08)" : "var(--surface)",
-                        transition: "all .2s",
+                        transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-                        <span style={{ fontFamily: "Syne,sans-serif", fontWeight: 700, fontSize: 14, color: !proctored ? "var(--forge)" : "var(--text)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 700, fontSize: 14, color: !proctored ? "var(--forge)" : "var(--text)", display: "inline-flex", alignItems: "center", gap: 6 }}>
                           <MotionIcon icon={Unlock} size={16} color="var(--forge)" /> Unproctored
                         </span>
                       </div>
@@ -339,11 +338,11 @@ export default function CreateInterviewPage() {
                 >
                   <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
                     <div>
-                      <p style={{ fontFamily: "Syne,sans-serif", fontWeight: 600, fontSize: 15, color: "var(--text)", margin: "0 0 4px", display: "flex", alignItems: "center", gap: 6 }}>
+                      <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 600, fontSize: 15, color: "var(--text)", margin: "0 0 4px", display: "flex", alignItems: "center", gap: 6 }}>
                         <MotionIcon icon={Zap} size={16} color="var(--forge)" animate="pulse" /> Dynamic Difficulty Engine
                       </p>
                       <p style={{ fontSize: 13, color: "var(--text2)", margin: 0, lineHeight: 1.5 }}>
-                        Questions adapt based on your responses — stronger answers unlock harder follow-ups.
+                        Questions adapt based on your responses: stronger answers unlock harder follow-ups.
                       </p>
                     </div>
                     <div style={{
@@ -451,8 +450,8 @@ export default function CreateInterviewPage() {
                 type="button"
                 onClick={goNext}
                 disabled={step === 1 && !canNext1}
-                className="bg-forge-gradient glow-blue-sm btn-press"
-                style={{ flex: 1, padding: "12px", borderRadius: 14, border: "none", color: "#fff", fontSize: 14, fontWeight: 700, cursor: (step === 1 && !canNext1) ? "not-allowed" : "pointer", opacity: (step === 1 && !canNext1) ? .5 : 1 }}
+                className="btn-press"
+                style={{ flex: 1, padding: "12px", borderRadius: 10, border: "none", background: "var(--text)", color: "var(--bg)", fontSize: 14, fontWeight: 600, cursor: (step === 1 && !canNext1) ? "not-allowed" : "pointer", opacity: (step === 1 && !canNext1) ? .5 : 1 }}
               >
                 Continue →
               </button>
@@ -461,8 +460,8 @@ export default function CreateInterviewPage() {
                 type="button"
                 onClick={handleStart}
                 disabled={loading}
-                className="bg-forge-gradient glow-blue btn-press"
-                style={{ flex: 1, padding: "14px", borderRadius: 14, border: "none", color: "#fff", fontSize: 15, fontWeight: 700, cursor: loading ? "not-allowed" : "pointer", opacity: loading ? .6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
+                className="btn-press"
+                style={{ flex: 1, padding: "14px", borderRadius: 10, border: "none", background: "var(--text)", color: "var(--bg)", fontSize: 14, fontWeight: 600, cursor: loading ? "not-allowed" : "pointer", opacity: loading ? .6 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}
               >
                 {loading ? (
                   <>

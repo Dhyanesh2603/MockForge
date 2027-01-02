@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Zap, Rocket } from "lucide-react";
-import MotionIcon from "../../components/common/MotionIcon";
+import { ArrowRight, Code2 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
 import NavBar from "../../components/NavBar";
@@ -26,7 +25,7 @@ export default function CreateCodingRoundPage() {
   const [selectedTopic, setSelectedTopic] = useState("arrays");
   const [difficulty, setDifficulty] = useState("Medium");
   const [numQuestions, setNumQuestions] = useState(3);
-  const [language, setLanguage] = useState("javascript");
+  const [language, setLanguage] = useState("python");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,26 +38,26 @@ export default function CreateCodingRoundPage() {
     try {
       let challenges = [];
 
-      if (user) {
-        try {
+      try {
+        const headers = {};
+        if (user) {
           const token = await user.getIdToken();
-          const res = await api.post(
-            "/interviews/coding/generate",
-            {
-              topic: activeTopic,
-              difficulty,
-              numQuestions: Number(numQuestions),
-            },
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            }
-          );
-          if (res.data.challenges) {
-            challenges = res.data.challenges;
-          }
-        } catch (apiErr) {
-          console.warn("AI generation API fallback:", apiErr);
+          headers.Authorization = `Bearer ${token}`;
         }
+        const res = await api.post(
+          "/interviews/coding/generate",
+          {
+            topic: activeTopic,
+            difficulty,
+            numQuestions: Number(numQuestions),
+          },
+          { headers }
+        );
+        if (res.data?.challenges) {
+          challenges = res.data.challenges;
+        }
+      } catch (apiErr) {
+        console.warn("AI generation API fallback:", apiErr);
       }
 
       const roundId = "code-" + Date.now().toString(36);
@@ -80,203 +79,213 @@ export default function CreateCodingRoundPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)" }}>
-      <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <NavBar />
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--text)" }}>
+      <NavBar />
 
-        <main style={{ maxWidth: 840, margin: "0 auto", padding: "40px 24px 80px" }}>
-          {/* Header */}
-          <div style={{ textAlign: "center", marginBottom: 36 }}>
-            <span style={{ fontFamily: "monospace", fontSize: 11, color: "var(--forge)", textTransform: "uppercase", letterSpacing: ".1em" }}>
-              Dedicated Coding Round Platform
-            </span>
-            <h1 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(2rem,4vw,2.8rem)", background: "linear-gradient(135deg,#818cf8,#6366f1,#38bdf8)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", margin: "10px 0 12px" }}>
-              Configure AI Coding Practice Round
-            </h1>
-            <p style={{ color: "var(--text2)", fontSize: 15, maxWidth: 540, margin: "0 auto", lineHeight: 1.6 }}>
-              Type any custom topic or select a domain below. AI will generate dynamic problems with sample test cases and secured hidden test cases.
-            </p>
+      <main id="main-content" style={{ maxWidth: 780, margin: "0 auto", padding: "36px 24px 80px" }}>
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.35rem)", fontWeight: 700, margin: "0 0 8px", color: "var(--text)" }}>
+            Configure coding practice round
+          </h1>
+          <p style={{ color: "var(--text2)", fontSize: 16, margin: 0, lineHeight: 1.6, maxWidth: "60ch" }}>
+            Pick a topic or enter your own. Your code runs in a native Python, C++ 20, Java 21, or Node.js sandbox with test verification.
+          </p>
+        </div>
+
+        <div className="workbench-panel" style={{ padding: 28, display: "flex", flexDirection: "column", gap: 24 }}>
+          <div>
+            <label htmlFor="coding-custom-topic" style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+              Custom topic or problem type
+            </label>
+            <input
+              id="coding-custom-topic"
+              type="text"
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              placeholder="e.g. Sliding Window, Binary Search Tree, Trie, Dynamic Programming..."
+              style={{
+                width: "100%",
+                minHeight: 44,
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+                background: "var(--bg2)",
+                color: "var(--text)",
+                padding: "10px 14px",
+                fontSize: 16,
+              }}
+            />
           </div>
 
-          {/* Form Card */}
-          <div className="glass" style={{ borderRadius: 24, padding: 32, border: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 28 }}>
-            
-            {/* Custom Topic Input */}
+          {!customTopic.trim() && (
             <div>
-              <label style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>
-                1. Custom Topic / Subject <span style={{ fontSize: 12, color: "var(--text3)", fontWeight: 400 }}>(e.g. Binary Search Trees, Graph Algorithms, System Logic)</span>
-              </label>
-              <input
-                type="text"
-                value={customTopic}
-                onChange={(e) => setCustomTopic(e.target.value)}
-                placeholder="Type ANY custom topic (e.g. Sliding Window, Trie, Dynamic Programming)..."
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  borderRadius: 14,
-                  border: "1px solid var(--border)",
-                  background: "var(--bg2)",
-                  color: "var(--text)",
-                  padding: "12px 16px",
-                  fontSize: 14,
-                  outline: "none",
-                }}
-              />
-            </div>
-
-            {/* Suggested Domains */}
-            {!customTopic.trim() && (
-              <div>
-                <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: "var(--text2)", marginBottom: 10 }}>
-                  Or Choose a Suggested Domain:
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                  {SUGGESTED_TOPICS.map((t) => (
-                    <div
+              <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 10 }}>
+                Or choose a domain
+              </span>
+              <div className="grid-stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                {SUGGESTED_TOPICS.map((t) => {
+                  const active = selectedTopic === t.id;
+                  return (
+                    <button
                       key={t.id}
+                      type="button"
                       onClick={() => setSelectedTopic(t.id)}
+                      className="btn-press"
                       style={{
-                        padding: 14,
-                        borderRadius: 14,
+                        textAlign: "left",
+                        padding: "14px 16px",
+                        borderRadius: 10,
                         cursor: "pointer",
-                        border: selectedTopic === t.id ? "1.5px solid var(--forge)" : "1px solid var(--border)",
-                        background: selectedTopic === t.id ? "rgba(var(--forge-rgb),.1)" : "var(--bg2)",
-                        transition: "all 0.2s",
+                        border: active ? "1.5px solid var(--border-dark)" : "1px solid var(--border)",
+                        background: active ? "var(--bg2)" : "var(--surface)",
                       }}
                     >
-                      <h4 style={{ margin: "0 0 4px", fontSize: 13, fontWeight: 700, color: selectedTopic === t.id ? "var(--forge)" : "var(--text)" }}>
-                        {t.name}
-                      </h4>
-                      <p style={{ margin: 0, fontSize: 11, color: "var(--text3)" }}>{t.desc}</p>
-                    </div>
-                  ))}
-                </div>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>{t.name}</span>
+                        {active && (
+                          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--text)" }} />
+                        )}
+                      </div>
+                      <p style={{ margin: 0, fontSize: 14, color: "var(--text3)" }}>{t.desc}</p>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Difficulty */}
+          {/* Connected Segmented Controls for Difficulty, Questions, Language */}
+          <div>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+              Target difficulty
+            </span>
+            <div role="radiogroup" aria-label="Target difficulty" style={{ display: "flex", gap: 4, padding: 4, borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--border)" }}>
+              {DIFFICULTIES.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="radio"
+                  aria-checked={difficulty === d}
+                  onClick={() => setDifficulty(d)}
+                  className="btn-press"
+                  style={{
+                    flex: 1,
+                    minHeight: 40,
+                    borderRadius: 8,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    border: difficulty === d ? "1px solid var(--border-dark)" : "1px solid transparent",
+                    background: difficulty === d ? "var(--forge)" : "transparent",
+                    color: difficulty === d ? "var(--forge-contrast)" : "var(--text2)",
+                  }}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid-stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
             <div>
-              <label style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>
-                2. Select Difficulty
-              </label>
-              <div style={{ display: "flex", gap: 12 }}>
-                {DIFFICULTIES.map((d) => (
+              <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+                Number of challenges
+              </span>
+              <div role="radiogroup" aria-label="Number of challenges" style={{ display: "flex", gap: 4, padding: 4, borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--border)" }}>
+                {QUESTION_COUNTS.map((n) => (
                   <button
-                    key={d}
+                    key={n}
                     type="button"
-                    onClick={() => setDifficulty(d)}
+                    role="radio"
+                    aria-checked={numQuestions === n}
+                    onClick={() => setNumQuestions(n)}
+                    className="btn-press tabular-nums"
                     style={{
                       flex: 1,
-                      padding: "12px 16px",
-                      borderRadius: 14,
+                      minHeight: 40,
+                      borderRadius: 8,
                       fontSize: 14,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: "pointer",
-                      border: difficulty === d ? "none" : "1px solid var(--border)",
-                      background: difficulty === d
-                        ? d === "Easy" ? "#10b981" : d === "Medium" ? "#f59e0b" : "#ef4444"
-                        : "var(--bg2)",
-                      color: difficulty === d ? "#fff" : "var(--text2)",
+                      border: numQuestions === n ? "1px solid var(--border-dark)" : "1px solid transparent",
+                      background: numQuestions === n ? "var(--forge)" : "transparent",
+                      color: numQuestions === n ? "var(--forge-contrast)" : "var(--text2)",
                     }}
                   >
-                    {d}
+                    {n}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Questions & Language */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
-              <div>
-                <label style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>
-                  3. Number of Challenges
-                </label>
-                <div style={{ display: "flex", gap: 10 }}>
-                  {QUESTION_COUNTS.map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setNumQuestions(n)}
-                      style={{
-                        flex: 1,
-                        padding: "10px 14px",
-                        borderRadius: 12,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        border: numQuestions === n ? "none" : "1px solid var(--border)",
-                        background: numQuestions === n ? "var(--forge)" : "var(--bg2)",
-                        color: numQuestions === n ? "#fff" : "var(--text2)",
-                      }}
-                    >
-                      {n} Question{n > 1 ? "s" : ""}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>
-                  4. Primary Language
-                </label>
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "11px 14px",
-                    borderRadius: 12,
-                    background: "var(--bg2)",
-                    border: "1px solid var(--border)",
-                    color: "var(--text)",
-                    fontSize: 14,
-                    outline: "none",
-                  }}
-                >
-                  <option value="javascript">JavaScript (ES6)</option>
-                  <option value="python">Python 3.11</option>
-                  <option value="cpp">C++ 20 (GCC)</option>
-                  <option value="java">Java 21 (OpenJDK)</option>
-                </select>
-              </div>
+            <div>
+              <label htmlFor="coding-lang" style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 8 }}>
+                Primary language
+              </label>
+              <select
+                id="coding-lang"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                style={{
+                  width: "100%",
+                  minHeight: 48,
+                  padding: "0 14px",
+                  borderRadius: 10,
+                  background: "var(--bg2)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text)",
+                  fontSize: 16,
+                  cursor: "pointer",
+                }}
+              >
+                <option value="python">Python 3.13</option>
+                <option value="cpp">C++ 20 (Clang / GCC)</option>
+                <option value="java">Java 21 (OpenJDK)</option>
+                <option value="javascript">JavaScript (Node.js)</option>
+              </select>
             </div>
-
-            {error && <p style={{ color: "var(--red)", fontSize: 13, margin: 0 }}>{error}</p>}
-
-            {/* Start Button */}
-            <button
-              type="button"
-              onClick={handleStartCoding}
-              disabled={loading}
-              className="bg-forge-gradient btn-press"
-              style={{
-                width: "100%",
-                padding: "14px",
-                borderRadius: 14,
-                border: "none",
-                color: "#fff",
-                fontSize: 15,
-                fontWeight: 700,
-                cursor: loading ? "not-allowed" : "pointer",
-              }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                {loading ? (
-                  <>
-                    <MotionIcon icon={Zap} size={18} animate="spin" /> Generating AI Coding Challenges...
-                  </>
-                ) : (
-                  <>
-                    <MotionIcon icon={Rocket} size={18} animate="bounce" /> Launch AI Coding Arena
-                  </>
-                )}
-              </span>
-            </button>
           </div>
-        </main>
-      </div>
+
+          {error && (
+            <p role="alert" style={{ color: "var(--red)", fontSize: 14, margin: 0 }}>
+              {error}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={handleStartCoding}
+            disabled={loading}
+            className="btn-press"
+            style={{
+              width: "100%",
+              minHeight: 48,
+              padding: "0 18px",
+              borderRadius: 10,
+              border: "1px solid var(--border-dark)",
+              background: "var(--forge)",
+              color: "var(--forge-contrast)",
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: loading ? "not-allowed" : "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 8,
+              opacity: loading ? 0.7 : 1,
+            }}
+          >
+            {loading ? (
+              <span>Generating challenge suites...</span>
+            ) : (
+              <>
+                <Code2 size={16} aria-hidden="true" />
+                <span>Launch coding arena</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </main>
     </div>
   );
 }
