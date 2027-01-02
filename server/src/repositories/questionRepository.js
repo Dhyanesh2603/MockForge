@@ -1,7 +1,7 @@
 import pool from "../config/db.js";
 
 export const saveInterviewQuestions =
-  async (interviewId, questions) => {
+  async (interviewId, questions, db = pool) => {
     let order = 1;
 
     for (const question of questions) {
@@ -20,7 +20,7 @@ export const saveInterviewQuestions =
         order,
       ];
 
-      await pool.query(query, values);
+      await db.query(query, values);
 
       order++;
     }

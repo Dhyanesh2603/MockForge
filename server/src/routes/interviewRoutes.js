@@ -1,3 +1,5 @@
+import limitAiRequests from "../middleware/limitAiRequests.js";
+import { getScoreHistory } from "../repositories/resultRepository.js";
 import express from "express";
 
 import authMiddleware from "../middleware/authMiddleware.js";
@@ -22,6 +24,7 @@ const router = express.Router();
 router.post(
   "/",
   authMiddleware,
+  limitAiRequests,
   createInterviewSession
 );
 
@@ -31,21 +34,24 @@ router.get(
   fetchUserInterviews
 );
 
-router.post("/coding/generate", authMiddleware, async (req, res) => {
+router.post("/coding/generate", authMiddleware, limitAiRequests, async (req, res) => {
   try {
     const { topic, difficulty, numQuestions } = req.body;
     const challenges = await generateCodingChallenge({ topic, difficulty, numQuestions });
     res.json({ success: true, challenges });
   } catch (err) {
     console.error("Generate coding route error:", err);
-    res.status(500).json({ error: "Failed to generate AI coding challenge." });
+    res.status(err.status || 502).json({ message: err.status ? err.message : "Failed to generate AI coding challenge." });
   }
 });
 
-// POST /adaptive/next — Generates next adaptive question based on response depth
-router.post("/adaptive/next", async (req, res) => {
+// POST /adaptive/next - Generates next adaptive question based on response depth
+router.post("/adaptive/next", authMiddleware, limitAiRequests, async (req, res) => {
   try {
     const { topic, history, roleRubric } = req.body;
+    if (typeof topic !== "string" || !topic.trim() || !Array.isArray(history) || history.length > 30) {
+      return res.status(400).json({ message: "Invalid topic or interview history." });
+    }
     const result = await generateAdaptiveNextQuestion({ topic, history, roleRubric });
     res.json({ success: true, ...result });
   } catch (err) {
@@ -54,10 +60,13 @@ router.post("/adaptive/next", async (req, res) => {
   }
 });
 
-// POST /adaptive/evaluate — Generates SWOT Analysis & Role Rubric Scores
-router.post("/adaptive/evaluate", async (req, res) => {
+// POST /adaptive/evaluate - Generates SWOT Analysis & Role Rubric Scores
+router.post("/adaptive/evaluate", authMiddleware, limitAiRequests, async (req, res) => {
   try {
     const { topic, qnaPairs, roleRubric } = req.body;
+    if (typeof topic !== "string" || !topic.trim() || !Array.isArray(qnaPairs) || qnaPairs.length > 30) {
+      return res.status(400).json({ message: "Invalid topic or interview answers." });
+    }
     const swotReport = await generateSwotAnalysis({ topic, qnaPairs, roleRubric });
     res.json({ success: true, swotReport });
   } catch (err) {
@@ -66,46 +75,9 @@ router.post("/adaptive/evaluate", async (req, res) => {
   }
 });
 
-// GET /analytics/history — Candidate speech, integrity, and coding trend metrics
 router.get("/analytics/history", authMiddleware, async (req, res) => {
-  try {
-    const analytics = {
-      wpmTrend: [
-        { date: "Jul 26", wpm: 120 },
-        { date: "Jul 28", wpm: 132 },
-        { date: "Jul 30", wpm: 138 },
-        { date: "Aug 01", wpm: 145 },
-      ],
-      fillerWordsTrend: [
-        { date: "Jul 26", fillers: 14 },
-        { date: "Jul 28", fillers: 9 },
-        { date: "Jul 30", fillers: 5 },
-        { date: "Aug 01", fillers: 2 },
-      ],
-      confidenceTrend: [
-        { date: "Jul 26", score: 72 },
-        { date: "Jul 28", score: 80 },
-        { date: "Jul 30", score: 86 },
-        { date: "Aug 01", score: 92 },
-      ],
-      eyeContactTrend: [
-        { date: "Jul 26", score: 88 },
-        { date: "Jul 28", score: 91 },
-        { date: "Jul 30", score: 95 },
-        { date: "Aug 01", score: 98 },
-      ],
-      codingPassTrend: [
-        { date: "Jul 26", passRate: 50 },
-        { date: "Jul 28", passRate: 75 },
-        { date: "Jul 30", passRate: 88 },
-        { date: "Aug 01", passRate: 100 },
-      ],
-    };
-    res.json({ success: true, analytics });
-  } catch (err) {
-    console.error("Analytics history error:", err);
-    res.status(500).json({ error: "Failed to fetch analytics history." });
-  }
+  const sessions = await getScoreHistory(req.user.uid);
+  res.json({ success: true, analytics: { sessions } });
 });
 
 router.get(

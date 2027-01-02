@@ -341,7 +341,7 @@ export default function InterviewDetailsPage() {
             
             {started && !submitted && (
               <button
-                onClick={() => setShowPauseModal(true)}
+                onClick={() => setShowPause(true)}
                 className="btn-press"
                 style={{
                   padding: "5px 12px", borderRadius: 8, border: "1px solid var(--border)",

@@ -22,6 +22,7 @@ export const evaluateClashMatch = async ({
     }
     return {
       id: String(q.id || q.questionId || idx + 1),
+      title: q.title,
       question_text: q.question_text || q.questionText || q.text || `Question ${idx + 1}`,
     };
   });
@@ -50,10 +51,10 @@ export const evaluateClashMatch = async ({
         evaluation: {
           overallScore: codeEval.player1?.score ?? 0,
           technicalScore: codeEval.player1?.score ?? 0,
-          communicationScore: 85,
-          clarityScore: 85,
-          timeComplexity: codeEval.player1?.timeComplexity || "O(N)",
-          spaceComplexity: codeEval.player1?.spaceComplexity || "O(1)",
+          communicationScore: null,
+          clarityScore: null,
+          timeComplexity: codeEval.player1?.timeComplexity || "Unavailable",
+          spaceComplexity: codeEval.player1?.spaceComplexity || "Unavailable",
           questionScores: codeEval.player1?.questionScores || normalizedQuestions.map(() => 0),
           questionCritiques: codeEval.player1?.questionCritiques || normalizedQuestions.map(() => "No valid code provided."),
         },
@@ -65,10 +66,10 @@ export const evaluateClashMatch = async ({
         evaluation: {
           overallScore: codeEval.player2?.score ?? 0,
           technicalScore: codeEval.player2?.score ?? 0,
-          communicationScore: 80,
-          clarityScore: 80,
-          timeComplexity: codeEval.player2?.timeComplexity || "O(N^2)",
-          spaceComplexity: codeEval.player2?.spaceComplexity || "O(N)",
+          communicationScore: null,
+          clarityScore: null,
+          timeComplexity: codeEval.player2?.timeComplexity || "Unavailable",
+          spaceComplexity: codeEval.player2?.spaceComplexity || "Unavailable",
           questionScores: codeEval.player2?.questionScores || normalizedQuestions.map(() => 0),
           questionCritiques: codeEval.player2?.questionCritiques || normalizedQuestions.map(() => "No valid code provided."),
         },

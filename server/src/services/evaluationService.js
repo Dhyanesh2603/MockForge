@@ -56,6 +56,7 @@ const callNvidia = async (prompt, maxTokens = 2048) => {
     try {
       const response = await fetch(NVIDIA_API_URL, {
         method: "POST",
+        signal: AbortSignal.timeout(15_000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${process.env.NVIDIA_API_KEY}`,
@@ -182,7 +183,10 @@ Return ONLY a valid JSON object with these exact keys:
 }`;
 
       const rawText = await callNvidia(prompt, 2048);
-      const evaluation = extractJson(rawText) || {};
+      const evaluation = extractJson(rawText);
+      if (!evaluation || !Number.isFinite(Number(evaluation.overallScore ?? evaluation.overall_score ?? evaluation.score))) {
+        throw new Error("Invalid interview evaluation.");
+      }
 
       const overall = Math.max(0, Math.min(100, Number(evaluation.overallScore ?? evaluation.overall_score ?? evaluation.score) || 0));
       const tech = Math.max(0, Math.min(100, Number(evaluation.technicalScore ?? evaluation.technical_score) || 0));
@@ -247,23 +251,6 @@ Return ONLY a valid JSON object with these exact keys:
         strongTopics,
       };
     } catch (error) {
-      console.error(
-        "EVALUATION NVIDIA ERROR - FALLBACK TRIGGERED:",
-        error
-      );
-
-      return {
-        overallScore: 0,
-        technicalScore: 0,
-        communicationScore: 0,
-        clarityScore: 0,
-        strengths: "Evaluation could not be completed due to a service error.",
-        weaknesses: "Please try submitting again.",
-        feedback: "An error occurred during evaluation. Please retry.",
-        questionScores: questions.map(() => 0),
-        questionCritiques: questions.map(() => "Evaluation failed. Please retry."),
-        skillGaps: [],
-        strongTopics: [],
-      };
+      throw new Error("Interview evaluation is unavailable.", { cause: error });
     }
   };

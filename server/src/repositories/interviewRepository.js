@@ -1,13 +1,5 @@
 import pool from "../config/db.js";
 
-// Ensure proctored column exists in interviews table
-pool.query(`
-  ALTER TABLE interviews
-  ADD COLUMN IF NOT EXISTS proctored BOOLEAN DEFAULT true
-`).catch((err) => {
-  console.warn("proctored column check:", err.message);
-});
-
 export const createInterview =
   async ({
     userId,
@@ -15,7 +7,7 @@ export const createInterview =
     techStack,
     difficulty,
     proctored = true,
-  }) => {
+  }, db = pool) => {
     const query = `
       INSERT INTO interviews (
         user_id,
@@ -36,7 +28,7 @@ export const createInterview =
       proctored,
     ];
 
-    const result = await pool.query(
+    const result = await db.query(
       query,
       values
     );
