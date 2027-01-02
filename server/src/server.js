@@ -1,3 +1,5 @@
+import dns from "node:dns";
+dns.setDefaultResultOrder("verbatim");
 import "dotenv/config";
 import http from "node:http";
 import { Server } from "socket.io";

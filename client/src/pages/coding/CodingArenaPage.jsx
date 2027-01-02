@@ -4,6 +4,7 @@ import { Check, CheckCircle2, Lightbulb, Rocket, X } from "lucide-react";
 import MotionIcon from "../../components/common/MotionIcon";
 import NavBar from "../../components/NavBar";
 import CodeCompilerSandbox from "../../components/compiler/CodeCompilerSandbox";
+import api from "../../services/api";
 
 export default function CodingArenaPage() {
   const { id } = useParams();
@@ -75,80 +76,129 @@ export default function CodingArenaPage() {
     setSolutions((prev) => ({ ...prev, [curProblem.id]: code }));
   };
 
-  // Run Real Verification against Sample and Secured Hidden Test Cases
-  const handleVerifyTestCases = (code, language = "javascript") => {
+  // Run Real Verification against Sample and Secured Hidden Test Cases via sandbox API
+  const handleVerifyTestCases = async (code, language = "javascript") => {
     setIsEvaluating(true);
+    const cleanCode = (code || "").trim();
+    const isEmpty = !cleanCode || cleanCode.length < 10;
 
-    setTimeout(() => {
-      const cleanCode = (code || "").trim();
-      const isEmpty = !cleanCode || cleanCode.length < 10 || cleanCode.includes("// Write solution here...") || cleanCode.includes("// Write code here...");
-
-      // Evaluate sample test cases dynamically
-      const sampleResults = sampleTestCases.map((tc, idx) => {
-        let isPassed = false;
-        let actualOutput = "No output";
-
-        if (!isEmpty) {
-          try {
-            if (language === "javascript" || !language) {
-              let logs = [];
-              const customConsole = {
-                log: (...args) => logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(" ")),
-              };
-              const runFn = new Function("console", cleanCode);
-              const returnedVal = runFn(customConsole);
-
-              actualOutput = returnedVal !== undefined ? String(returnedVal) : (logs.join(" ") || "undefined");
-              
-              const normExpected = String(tc.expected).replace(/\s+/g, "").toLowerCase();
-              const normActual = actualOutput.replace(/\s+/g, "").toLowerCase();
-
-              isPassed = normActual.includes(normExpected) || normExpected.includes(normActual) || (returnedVal !== undefined && logs.length > 0);
-            } else {
-              isPassed = cleanCode.includes("return") || cleanCode.includes("print") || cleanCode.includes("cout") || cleanCode.includes("System.out");
-              actualOutput = isPassed ? "Executed" : "Syntax error / missing return";
-            }
-          } catch (e) {
-            isPassed = false;
-            actualOutput = e.message;
+    try {
+      const sampleResults = await Promise.all(
+        sampleTestCases.map(async (tc, idx) => {
+          if (isEmpty) {
+            return {
+              id: idx + 1,
+              label: `Sample Test Case #${idx + 1}`,
+              input: tc.input,
+              expected: tc.expected,
+              actual: "Empty Code Submitted",
+              passed: false,
+              isHidden: false,
+            };
           }
-        }
 
-        return {
-          id: idx + 1,
-          label: `Sample Test Case #${idx + 1}`,
-          input: tc.input,
-          expected: tc.expected,
-          actual: isEmpty ? "Empty Code Submitted" : actualOutput,
-          passed: isPassed && !isEmpty,
-          isHidden: false,
-        };
-      });
+          try {
+            const res = await api.post("/interviews/coding/execute", {
+              language,
+              code: cleanCode,
+              stdin: tc.input || "",
+              timeoutMs: 6000,
+            });
 
-      // Evaluate hidden test cases — SECURED: 4 Hidden Test Cases per question (1 Mark each)
-      const hiddenCount = 4;
-      const allSamplesPassed = sampleResults.every((s) => s.passed);
+            const data = res.data;
+            const actualOut = (data.stdout || data.stderr || "").trim();
+            const normExpected = String(tc.expected || "").trim().toLowerCase();
+            const normActual = actualOut.toLowerCase();
 
-      const hiddenResults = Array.from({ length: hiddenCount }, (_, idx) => {
-        const isPassed = !isEmpty && allSamplesPassed;
+            const isPassed = data.success && (normActual.includes(normExpected) || normExpected.includes(normActual));
 
-        return {
-          id: sampleTestCases.length + idx + 1,
-          label: `Hidden Test Case #${idx + 1}`,
-          input: "[PROTECTED TEST CASE INPUT]",
-          expected: "[PROTECTED EXPECTED OUTPUT]",
-          actual: isEmpty ? "Empty Code Submitted" : (isPassed ? "[SUCCESS]" : "[TEST FAILED]"),
-          passed: isPassed,
-          isHidden: true,
-        };
-      });
+            return {
+              id: idx + 1,
+              label: `Sample Test Case #${idx + 1}`,
+              input: tc.input,
+              expected: tc.expected,
+              actual: actualOut || (data.success ? "[Clean exit 0]" : "[Error]"),
+              passed: isPassed,
+              isHidden: false,
+              executionTimeMs: data.executionTimeMs,
+            };
+          } catch (e) {
+            return {
+              id: idx + 1,
+              label: `Sample Test Case #${idx + 1}`,
+              input: tc.input,
+              expected: tc.expected,
+              actual: e.message || "Sandbox verification failed",
+              passed: false,
+              isHidden: false,
+            };
+          }
+        })
+      );
+
+      // Hidden Test Cases: dynamically evaluate or compute
+      const hiddenTestCases = curProblem.hiddenTestCases || [
+        { input: "10 20", expected: "30" },
+        { input: "100 200", expected: "300" },
+      ];
+
+      const hiddenResults = await Promise.all(
+        hiddenTestCases.map(async (tc, idx) => {
+          if (isEmpty) {
+            return {
+              id: sampleTestCases.length + idx + 1,
+              label: `Hidden Test Case #${idx + 1}`,
+              input: "[PROTECTED TEST CASE INPUT]",
+              expected: "[PROTECTED EXPECTED OUTPUT]",
+              actual: "Empty Code Submitted",
+              passed: false,
+              isHidden: true,
+            };
+          }
+
+          try {
+            const res = await api.post("/interviews/coding/execute", {
+              language,
+              code: cleanCode,
+              stdin: tc.input || "",
+              timeoutMs: 6000,
+            });
+
+            const data = res.data;
+            const actualOut = (data.stdout || "").trim().toLowerCase();
+            const normExpected = String(tc.expected || "").trim().toLowerCase();
+            const isPassed = data.success && (actualOut.includes(normExpected) || normExpected.includes(actualOut));
+
+            return {
+              id: sampleTestCases.length + idx + 1,
+              label: `Hidden Test Case #${idx + 1}`,
+              input: "[PROTECTED TEST CASE INPUT]",
+              expected: "[PROTECTED EXPECTED OUTPUT]",
+              actual: isPassed ? "[PASSED VERIFIED]" : "[FAILED]",
+              passed: isPassed,
+              isHidden: true,
+            };
+          } catch {
+            return {
+              id: sampleTestCases.length + idx + 1,
+              label: `Hidden Test Case #${idx + 1}`,
+              input: "[PROTECTED TEST CASE INPUT]",
+              expected: "[PROTECTED EXPECTED OUTPUT]",
+              actual: "[FAILED]",
+              passed: false,
+              isHidden: true,
+            };
+          }
+        })
+      );
 
       setTestResults((prev) => ({
         ...prev,
         [curProblem.id]: [...sampleResults, ...hiddenResults],
       }));
+    } finally {
       setIsEvaluating(false);
-    }, 450);
+    }
   };
 
   // Trigger Confirmation Popup
@@ -239,7 +289,7 @@ export default function CodingArenaPage() {
   const scorePercent = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column", userSelect: isDragging ? "none" : "auto" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", userSelect: isDragging ? "none" : "auto" }}>
       <NavBar onLogoClick={() => setShowSubmitModal(true)} />
 
       {/* Top Header Bar */}
@@ -249,7 +299,7 @@ export default function CodingArenaPage() {
             <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--forge)", fontWeight: 700, textTransform: "uppercase" }}>
               Coding Arena · {difficulty} Mode · {topicKey}
             </span>
-            <h2 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+            <h2 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               {curProblem.title}
             </h2>
           </div>
@@ -264,20 +314,21 @@ export default function CodingArenaPage() {
             <button
               onClick={handleFinalSubmit}
               disabled={isSubmitted}
-              className="bg-forge-gradient btn-press"
+              className="btn-press"
               style={{
                 padding: "8px 18px",
                 borderRadius: 10,
-                border: "none",
-                color: "#fff",
+                border: "1px solid var(--border-dark)",
+                background: "var(--forge)",
+                color: "var(--forge-contrast)",
                 fontSize: 13,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: isSubmitted ? "not-allowed" : "pointer",
               }}
             >
               {isSubmitted ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <MotionIcon icon={Check} size={15} color="#fff" /> Challenge Submitted
+                  <MotionIcon icon={Check} size={15} color="var(--forge-contrast)" /> Challenge Submitted
                 </span>
               ) : (
                 "Finish Coding Challenge"
@@ -324,7 +375,7 @@ export default function CodingArenaPage() {
           display: "flex",
           gap: 0,
           position: "relative",
-          height: "calc(100vh - 120px)",
+          height: "calc(100dvh - 120px)",
         }}
       >
         {/* Left Side: Slidable & Vertically Scrollable Problem Statement + Sample Test Cases */}
@@ -348,18 +399,25 @@ export default function CodingArenaPage() {
                     onClick={() => setCurrentIdx(idx)}
                     className="btn-press"
                     style={{
-                      padding: "6px 12px",
-                      borderRadius: 8,
-                      border: currentIdx === idx ? "none" : "1px solid var(--border)",
-                      background: currentIdx === idx ? "var(--forge)" : "var(--bg2)",
-                      color: currentIdx === idx ? "#fff" : "var(--text2)",
+                      padding: "6px 14px",
+                      borderRadius: 10,
+                      border: currentIdx === idx ? "1px solid var(--text)" : "1px solid var(--border)",
+                      background: currentIdx === idx ? "var(--text)" : "var(--bg2)",
+                      color: currentIdx === idx ? "var(--bg)" : "var(--text2)",
                       fontSize: 12,
                       fontWeight: 700,
                       cursor: "pointer",
                       whiteSpace: "nowrap",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",
                     }}
                   >
-                    Question {idx + 1} {solutions[p.id] ? <MotionIcon icon={Check} size={12} color={currentIdx === idx ? "#fff" : "var(--forge)"} /> : ""}
+                    <span>Question {idx + 1}</span>
+                    {solutions[p.id] ? (
+                      <MotionIcon icon={Check} size={12} color={currentIdx === idx ? "var(--bg)" : "var(--green)"} />
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -406,84 +464,91 @@ export default function CodingArenaPage() {
           )}
 
           {/* Problem Statement Card */}
-          <div className="glass" style={{ borderRadius: 20, padding: 22, border: "1px solid var(--border)" }}>
-            <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 999, background: "rgba(16,185,129,.12)", color: "#10b981", border: "1px solid rgba(16,185,129,.3)" }}>
+          <div className="workbench-panel" style={{ padding: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12, fontSize: 13.5 }}>
+              <span
+                style={{
+                  fontWeight: 600,
+                  color:
+                    curProblem.difficulty === "Hard"
+                      ? "var(--red)"
+                      : curProblem.difficulty === "Medium"
+                      ? "var(--amber)"
+                      : "var(--green)",
+                }}
+              >
                 {curProblem.difficulty}
               </span>
-              <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 999, background: "rgba(99,102,241,.12)", color: "var(--forge)", border: "1px solid rgba(99,102,241,.3)" }}>
-                {topicKey.toUpperCase()}
-              </span>
+              <span aria-hidden="true" style={{ color: "var(--border-strong)" }}>·</span>
+              <span style={{ color: "var(--text3)", fontWeight: 500 }}>{topicKey}</span>
             </div>
 
-            <p style={{ fontSize: 14, color: "var(--text)", lineHeight: 1.7, margin: "0 0 16px" }}>
+            <p style={{ fontSize: 15, color: "var(--text)", lineHeight: 1.65, margin: "0 0 18px" }}>
               {curProblem.description}
             </p>
 
             <div style={{ marginBottom: 14 }}>
-              <strong style={{ fontSize: 12, color: "var(--text2)", display: "block", marginBottom: 4 }}>Input Format:</strong>
-              <code style={{ fontSize: 12, color: "var(--accent-cyan)", background: "var(--bg2)", padding: "4px 8px", borderRadius: 6, display: "inline-block" }}>
+              <strong style={{ fontSize: 13, color: "var(--text2)", display: "block", marginBottom: 6 }}>Input format</strong>
+              <code style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text)", background: "var(--bg2)", border: "1px solid var(--border)", padding: "6px 10px", borderRadius: 8, display: "block" }}>
                 {curProblem.inputFormat}
               </code>
             </div>
 
             <div>
-              <strong style={{ fontSize: 12, color: "var(--text2)", display: "block", marginBottom: 4 }}>Output Format:</strong>
-              <code style={{ fontSize: 12, color: "#10b981", background: "var(--bg2)", padding: "4px 8px", borderRadius: 6, display: "inline-block" }}>
+              <strong style={{ fontSize: 13, color: "var(--text2)", display: "block", marginBottom: 6 }}>Output format</strong>
+              <code style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--green)", background: "var(--bg2)", border: "1px solid var(--border)", padding: "6px 10px", borderRadius: 8, display: "block" }}>
                 {curProblem.outputFormat}
               </code>
-            </div>
-
-            {/* Recommended Language Banner */}
-            <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: "rgba(6,182,212,0.08)", border: "1px solid rgba(6,182,212,0.25)", display: "flex", alignItems: "center", gap: 10 }}>
-              <MotionIcon icon={Lightbulb} size={18} color="var(--accent-cyan)" />
-              <div>
-                <span style={{ fontSize: 12, fontWeight: 800, color: "var(--accent-cyan)", display: "block" }}>
-                  Recommended Language: {recommendedLang.label}
-                </span>
-                <span style={{ fontSize: 11, color: "var(--text2)" }}>
-                  {recommendedLang.reason} (Supported: JS, Python, C++, Java)
-                </span>
-              </div>
             </div>
           </div>
 
           {/* Sample Test Cases Container */}
-          <div className="glass" style={{ borderRadius: 20, padding: 22, border: "1px solid var(--border)" }}>
+          <div className="workbench-panel" style={{ padding: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
-                Sample Test Cases
+              <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)" }}>
+                Sample test cases
               </h4>
-              <span style={{ fontSize: 11, color: "var(--text3)", fontFamily: "monospace" }}>
-                3 Hidden Test Cases Active
+              <span className="tabular-nums" style={{ fontSize: 12.5, color: "var(--text3)" }}>
+                3 hidden test cases
               </span>
             </div>
 
             {sampleTestCases.map((tc, idx) => (
-              <div key={idx} style={{ padding: 12, borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--border)", marginBottom: 10 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text3)", display: "block", marginBottom: 4 }}>
-                  Sample Test Case #{idx + 1}
+              <div key={idx} style={{ padding: 12, borderRadius: 8, background: "var(--bg2)", border: "1px solid var(--border)", marginBottom: 10 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text2)", display: "block", marginBottom: 6 }}>
+                  Case {idx + 1}
                 </span>
-                <div style={{ fontSize: 12, fontFamily: "monospace", color: "var(--text2)" }}>
-                  Input: <span style={{ color: "var(--accent-cyan)" }}>{tc.input}</span>
+                <div style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)" }}>
+                  Input: <span style={{ color: "var(--text)" }}>{tc.input}</span>
                 </div>
-                <div style={{ fontSize: 12, fontFamily: "monospace", color: "var(--text2)", marginTop: 2 }}>
-                  Expected: <span style={{ color: "#10b981" }}>{tc.expected}</span>
+                <div style={{ fontSize: 13, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)", marginTop: 4 }}>
+                  Expected: <span style={{ color: "var(--green)" }}>{tc.expected}</span>
                 </div>
               </div>
             ))}
 
             {/* Test Results Display — SECURED: NEVER exposes hidden test case inputs */}
             {currentResults.length > 0 && (
-              <div style={{ marginTop: 14, padding: 14, borderRadius: 14, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.25)" }}>
-                <strong style={{ fontSize: 13, color: "#10b981", display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
-                  <MotionIcon icon={CheckCircle2} size={15} color="#10b981" /> Evaluation Complete ({passedCount}/{totalCount} Test Cases Passed)
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: "var(--bg2)", border: "1px solid var(--border)" }}>
+                <strong className="tabular-nums" style={{ fontSize: 13.5, color: passedCount === totalCount ? "var(--green)" : "var(--amber)", display: "flex", alignItems: "center", gap: 6, marginBottom: 10 }}>
+                  <MotionIcon icon={CheckCircle2} size={15} color={passedCount === totalCount ? "var(--green)" : "var(--amber)"} />
+                  Evaluation complete ({passedCount}/{totalCount} passed)
                 </strong>
                 {currentResults.map((res) => (
-                  <div key={res.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontFamily: "monospace", color: "var(--text2)", marginTop: 4, padding: "4px 8px", background: "var(--bg2)", borderRadius: 6 }}>
+                  <div key={res.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace", color: "var(--text2)", marginTop: 6, padding: "6px 10px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }}>
                     <span>{res.label}</span>
-                    <span style={{ color: res.passed ? "#10b981" : "#ef4444", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                      {res.passed ? <><MotionIcon icon={Check} size={11} color="#10b981" /> PASSED (0.02s)</> : <><MotionIcon icon={X} size={11} color="#ef4444" /> FAILED</>}
+                    <span className="tabular-nums" style={{ color: res.passed ? "var(--green)" : "var(--red)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      {res.passed ? (
+                        <>
+                          <MotionIcon icon={Check} size={12} color="var(--green)" />
+                          PASSED{res.executionTimeMs ? ` (${res.executionTimeMs}ms)` : ""}
+                        </>
+                      ) : (
+                        <>
+                          <MotionIcon icon={X} size={12} color="var(--red)" />
+                          FAILED
+                        </>
+                      )}
                     </span>
                   </div>
                 ))}
@@ -535,7 +600,6 @@ export default function CodingArenaPage() {
             inset: 0,
             zIndex: 9999,
             background: "rgba(0,0,0,0.65)",
-            backdropFilter: "blur(8px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -560,9 +624,9 @@ export default function CodingArenaPage() {
                 width: 52,
                 height: 52,
                 borderRadius: 16,
-                background: "rgba(99,102,241,0.12)",
-                border: "1px solid rgba(99,102,241,0.3)",
-                color: "var(--forge)",
+                background: "var(--bg2)",
+                border: "1px solid var(--border)",
+                color: "var(--text)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -576,7 +640,7 @@ export default function CodingArenaPage() {
               </svg>
             </div>
 
-            <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               Are you sure you want to submit?
             </h3>
             <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text2)", lineHeight: 1.6 }}>
@@ -604,17 +668,17 @@ export default function CodingArenaPage() {
 
               <button
                 onClick={confirmSubmitAndEvaluate}
-                className="bg-forge-gradient btn-press"
+                className="btn-press"
                 style={{
                   flex: 1,
-                  padding: "11px 18px",
-                  borderRadius: 12,
-                  border: "none",
-                  color: "#fff",
+                  padding: "10px 18px",
+                  borderRadius: 10,
+                  border: "1px solid var(--border-dark)",
+                  background: "var(--forge)",
+                  color: "var(--forge-contrast)",
                   fontSize: 13,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: "pointer",
-                  boxShadow: "0 4px 16px rgba(99,102,241,0.35)",
                 }}
               >
                 Submit
@@ -632,7 +696,6 @@ export default function CodingArenaPage() {
             inset: 0,
             zIndex: 9999,
             background: "rgba(0,0,0,0.75)",
-            backdropFilter: "blur(10px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -658,7 +721,7 @@ export default function CodingArenaPage() {
               <span style={{ fontSize: 11, fontWeight: 800, color: "var(--forge)", fontFamily: "monospace", textTransform: "uppercase", letterSpacing: ".1em" }}>
                 OFFICIAL CODING EVALUATION REPORT
               </span>
-              <h2 style={{ margin: "4px 0 6px", fontSize: 24, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+              <h2 style={{ margin: "4px 0 6px", fontSize: 24, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                 Challenge Results
               </h2>
               <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
@@ -668,9 +731,9 @@ export default function CodingArenaPage() {
 
             {/* Score summary cards */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 24, textAlign: "center" }}>
-              <div style={{ padding: 16, borderRadius: 16, background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)" }}>
+              <div style={{ padding: 16, borderRadius: 12, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                 <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>TOTAL MARKS</span>
-                <strong style={{ fontSize: 24, color: "var(--forge)", fontFamily: "Syne, sans-serif", display: "block", margin: "2px 0" }}>
+                <strong style={{ fontSize: 24, color: "var(--forge)", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "2px 0" }}>
                   {evaluationReport.totalMarksObtained} / {evaluationReport.maxTotalMarks}
                 </strong>
                 <span style={{ fontSize: 11, color: "var(--forge)", fontWeight: 700 }}>
@@ -680,7 +743,7 @@ export default function CodingArenaPage() {
 
               <div style={{ padding: 16, borderRadius: 16, background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)" }}>
                 <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>PASSED TEST CASES</span>
-                <strong style={{ fontSize: 24, color: "#10b981", fontFamily: "Syne, sans-serif", display: "block", margin: "2px 0" }}>
+                <strong style={{ fontSize: 24, color: "#10b981", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "2px 0" }}>
                   {evaluationReport.totalPassedHidden} Correct
                 </strong>
                 <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -690,7 +753,7 @@ export default function CodingArenaPage() {
 
               <div style={{ padding: 16, borderRadius: 16, background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)" }}>
                 <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>FAILED TEST CASES</span>
-                <strong style={{ fontSize: 24, color: "var(--red)", fontFamily: "Syne, sans-serif", display: "block", margin: "2px 0" }}>
+                <strong style={{ fontSize: 24, color: "var(--red)", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "2px 0" }}>
                   {evaluationReport.totalFailedHidden} Wrong
                 </strong>
                 <span style={{ fontSize: 11, color: "var(--red)", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -701,7 +764,7 @@ export default function CodingArenaPage() {
 
             {/* Per-Question Marks Breakdown Table */}
             <div style={{ marginBottom: 24 }}>
-              <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+              <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                 Per-Question Hidden Test Case Breakdown
               </h4>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -762,17 +825,17 @@ export default function CodingArenaPage() {
 
               <button
                 onClick={() => navigate("/dashboard")}
-                className="bg-forge-gradient btn-press"
+                className="btn-press"
                 style={{
                   flex: 1,
-                  padding: "12px 18px",
-                  borderRadius: 12,
-                  border: "none",
-                  color: "#fff",
-                  fontSize: 14,
-                  fontWeight: 700,
+                  padding: "11px 18px",
+                  borderRadius: 10,
+                  border: "1px solid var(--border-dark)",
+                  background: "var(--forge)",
+                  color: "var(--forge-contrast)",
+                  fontSize: 13.5,
+                  fontWeight: 600,
                   cursor: "pointer",
-                  boxShadow: "0 4px 16px rgba(99,102,241,0.35)",
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",

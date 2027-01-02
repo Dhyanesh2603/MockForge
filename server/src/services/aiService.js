@@ -5,8 +5,8 @@ const NVIDIA_API_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 
 const CANDIDATE_MODELS = [
   process.env.NVIDIA_MODEL,
-  "meta/llama-3.1-8b-instruct",
-  "meta/llama-3.1-70b-instruct",
+  "nvidia/nemotron-3.5-bolt-e4b",
+  "poolside/laguna-xs-2.1",
 ].filter(Boolean);
 
 // Expanded multi-domain technical question bank (180+ unique questions across 10 domains)
@@ -119,9 +119,7 @@ const callNvidia = async (prompt) => {
   let lastError = null;
 
   for (const model of CANDIDATE_MODELS) {
-    if (typeof model === "string" && model.includes("deepseek-v4-flash")) {
-      continue;
-    }
+
 
     try {
       const response = await fetch(NVIDIA_API_URL, {

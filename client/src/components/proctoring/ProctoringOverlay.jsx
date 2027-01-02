@@ -84,14 +84,13 @@ export default function ProctoringOverlay({
               ? "rgba(220, 38, 38, 0.97)"
               : "rgba(244, 63, 94, 0.95)",
             color: "#fff",
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 700,
             fontSize: 14,
             boxShadow: "0 10px 30px rgba(244, 63, 94, 0.4)",
             display: "flex",
             alignItems: "center",
             gap: 10,
-            backdropFilter: "blur(8px)",
             maxWidth: "90vw",
           }}
         >
@@ -205,8 +204,7 @@ export default function ProctoringOverlay({
                 padding: "2px 8px",
                 borderRadius: 999,
                 background: "rgba(0,0,0,0.65)",
-                backdropFilter: "blur(4px)",
-              }}
+                }}
             >
               <div
                 style={{
@@ -233,7 +231,6 @@ export default function ProctoringOverlay({
                 padding: "3px 8px",
                 borderRadius: 999,
                 background: "rgba(248, 113, 113, 0.9)",
-                backdropFilter: "blur(4px)",
                 fontSize: 9,
                 color: "#fff",
                 fontWeight: 800,

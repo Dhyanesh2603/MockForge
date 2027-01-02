@@ -33,7 +33,7 @@ export default function ProctoringAuditCard({ proctoringData }) {
           <div>
             <h3
               style={{
-                fontFamily: "Syne, sans-serif",
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
                 fontWeight: 600,
                 fontSize: 15,
                 color: "var(--text)",
