@@ -47,9 +47,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
           position: "absolute",
           inset: 0,
           background: "rgba(0, 0, 0, 0.85)",
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
-        }}
+          Webkit}}
       />
 
       {/* Content Card */}
@@ -85,7 +83,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
 
         <h2
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 800,
             fontSize: 22,
             color: "#f87171",
@@ -98,7 +96,7 @@ export default function ProctoringPauseOverlay({ reason, visibilityStatus, warni
 
         <p
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 600,
             fontSize: 14,
             color: "#fbbf24",

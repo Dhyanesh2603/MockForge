@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 /**
- * BrandLogo — Sleek SVG Logo Emblem & Typography
+ * BrandLogo: crisp curved emblem paired with strong architectural wordmark.
  */
-export default function BrandLogo({ size = 32, showText = true, to = null, onClick = null }) {
+export default function BrandLogo({ size = 30, showText = true, to = null, onClick = null }) {
   const { user } = useAuth();
   const targetLink = to !== null ? to : (user ? "/dashboard" : "/");
 
@@ -18,39 +18,39 @@ export default function BrandLogo({ size = 32, showText = true, to = null, onCli
 
   const logoIcon = (
     <div
-      className="bg-forge-gradient"
       style={{
         width: size,
         height: size,
-        borderRadius: 10,
+        borderRadius: 8,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        boxShadow: "0 0 18px rgba(99, 102, 241, 0.45)",
+        background: "var(--text)",
+        border: "1px solid var(--border-strong)",
         flexShrink: 0,
       }}
     >
       <svg
-        width={size * 0.6}
-        height={size * 0.6}
+        width={size * 0.55}
+        height={size * 0.55}
         viewBox="0 0 24 24"
         fill="none"
-        stroke="#ffffff"
+        stroke="var(--bg)"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
+        aria-hidden="true"
       >
-        {/* Code Bracket & Neural Node Shield Emblem */}
         <path d="M16 18l6-6-6-6" />
         <path d="M8 6L2 12l6 6" />
-        <circle cx="12" cy="12" r="2.5" fill="#38bdf8" stroke="none" />
+        <circle cx="12" cy="12" r="2.2" fill="var(--amber)" stroke="none" />
       </svg>
     </div>
   );
 
   if (!showText) {
     return (
-      <Link to={targetLink} onClick={handleClick} style={{ display: "inline-flex", textDecoration: "none" }}>
+      <Link to={targetLink} onClick={handleClick} aria-label="MockForge Home" style={{ display: "inline-flex", textDecoration: "none" }}>
         {logoIcon}
       </Link>
     );
@@ -61,7 +61,7 @@ export default function BrandLogo({ size = 32, showText = true, to = null, onCli
       to={targetLink}
       onClick={handleClick}
       style={{
-        display: "flex",
+        display: "inline-flex",
         alignItems: "center",
         gap: 10,
         textDecoration: "none",
@@ -71,14 +71,15 @@ export default function BrandLogo({ size = 32, showText = true, to = null, onCli
       {logoIcon}
       <span
         style={{
-          fontFamily: "Syne, sans-serif",
+          fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif",
           fontWeight: 800,
-          fontSize: size * 0.58,
+          fontSize: Math.max(17, Math.round(size * 0.62)),
           color: "var(--text)",
-          letterSpacing: "-0.02em",
+          letterSpacing: "-0.03em",
+          lineHeight: 1,
         }}
       >
-        Mock<span style={{ color: "var(--forge)" }}>Forge</span>
+        MockForge
       </span>
     </Link>
   );
