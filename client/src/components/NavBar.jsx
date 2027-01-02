@@ -1,26 +1,219 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import {
+  LayoutDashboard,
+  Home,
+  BrainCircuit,
+  Code2,
+  Swords,
+  BarChart3,
+  Menu,
+  Sun,
+  Moon,
+  Plus,
+  ChevronDown,
+  Search,
+  ShieldCheck,
+  ArrowRight,
+  CornerDownLeft,
+} from "lucide-react";
 import { useTheme } from "../context/ThemeContext";
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../services/firebase";
 import { signOut } from "firebase/auth";
 import BrandLogo from "./BrandLogo";
+import SignOutControl from "./SignOutControl";
+
+const PRACTICE_MENU_ITEMS = [
+  {
+    to: "/create-interview",
+    title: "Proctored mock interview",
+    desc: "Role-tailored Q&A with client-side gaze and audio checks.",
+    icon: ShieldCheck,
+  },
+  {
+    to: "/coding/new",
+    title: "Coding arena",
+    desc: "Native Python, C++ 20, Java 21, and Node.js compiler.",
+    icon: Code2,
+  },
+  {
+    to: "/clash",
+    title: "1v1 code clash",
+    desc: "Head-to-head synchronized algorithmic challenge room.",
+    icon: Swords,
+  },
+];
 
 export default function NavBar({ showLogout = true, rightSlot = null, onLogoClick = null, logoTo = null }) {
   const { dark, toggle } = useTheme();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [showConfirmLogout, setShowConfirmLogout] = useState(false);
+  const location = useLocation();
+  const prefersReduced = useReducedMotion();
+
+  const cmdDialogRef = useRef(null);
+  const cmdInputRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const closeTimerRef = useRef(null);
+
+  const [hoveredNav, setHoveredNav] = useState(null);
+  const [practiceOpen, setPracticeOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+  const [cmdIndex, setCmdIndex] = useState(0);
+
+  const openCmdPalette = () => {
+    setPracticeOpen(false);
+    const dlg = cmdDialogRef.current;
+    if (dlg && !dlg.open) {
+      setCmdQuery("");
+      setCmdIndex(0);
+      dlg.showModal();
+      setTimeout(() => cmdInputRef.current?.focus(), 10);
+    }
+  };
+
+  const closeCmdPalette = () => {
+    const dlg = cmdDialogRef.current;
+    if (dlg && dlg.open) dlg.close();
+  };
 
   const confirmLogout = async () => {
     try {
-      setShowConfirmLogout(false);
       await signOut(auth);
       navigate("/");
     } catch (e) {
       console.error(e);
     }
   };
+
+  // Close menus on route change
+  useEffect(() => {
+    setPracticeOpen(false);
+    setHoveredNav(null);
+    const el = mobileMenuRef.current;
+    if (el && el.matches && el.matches(":popover-open")) {
+      try {
+        el.hidePopover();
+      } catch {
+        // ignore if unsupported
+      }
+    }
+  }, [location.pathname]);
+
+  // Global Cmd+K / Ctrl+K shortcut for shadcn-style Command Menu
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const dlg = cmdDialogRef.current;
+        if (dlg?.open) closeCmdPalette();
+        else openCmdPalette();
+      } else if (e.key === "Escape" && practiceOpen) {
+        setPracticeOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [practiceOpen]);
+
+  const handlePracticeEnter = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    setHoveredNav("practice");
+    setPracticeOpen(true);
+  };
+
+  const handlePracticeLeave = () => {
+    closeTimerRef.current = setTimeout(() => {
+      setPracticeOpen(false);
+    }, 140);
+  };
+
+  const isHome = location.pathname === "/";
+  const isDashboard = location.pathname.startsWith("/dashboard");
+  const isAdaptive = location.pathname.startsWith("/adaptive");
+  const isCoding = location.pathname.startsWith("/coding");
+  const isClash = location.pathname.startsWith("/clash");
+  const isAnalytics = location.pathname.startsWith("/analytics");
+  const isCreate = location.pathname.startsWith("/create-interview");
+  const isPracticeActive = isAdaptive || isCreate;
+
+  const directNavLinks = user
+    ? [
+        { id: "dashboard", to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: isDashboard },
+        { id: "coding", to: "/coding/new", label: "Coding Arena", icon: Code2, active: isCoding },
+        { id: "clash", to: "/clash", label: "1v1 Clash", icon: Swords, active: isClash },
+        { id: "analytics", to: "/analytics", label: "Analytics", icon: BarChart3, active: isAnalytics },
+      ]
+    : [
+        { id: "home", to: "/", label: "Home", icon: Home, active: isHome },
+        { id: "coding", to: "/coding/new", label: "Coding Arena", icon: Code2, active: isCoding },
+        { id: "clash", to: "/clash", label: "1v1 Clash", icon: Swords, active: isClash },
+      ];
+
+  const mobileLinks = user
+    ? [
+        { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, active: isDashboard },
+        { to: "/adaptive", label: "Adaptive Practice", icon: BrainCircuit, active: isAdaptive },
+        { to: "/coding/new", label: "Coding Arena", icon: Code2, active: isCoding },
+        { to: "/clash", label: "1v1 Clash", icon: Swords, active: isClash },
+        { to: "/analytics", label: "Analytics", icon: BarChart3, active: isAnalytics },
+      ]
+    : [
+        { to: "/", label: "Home", icon: Home, active: isHome },
+        { to: "/adaptive", label: "Adaptive Practice", icon: BrainCircuit, active: isAdaptive },
+        { to: "/coding/new", label: "Coding Arena", icon: Code2, active: isCoding },
+        { to: "/clash", label: "1v1 Clash", icon: Swords, active: isClash },
+      ];
+
+  const commandActions = useMemo(() => {
+    const items = [
+      { id: "adaptive", label: "Start Adaptive Practice", group: "Practice", icon: BrainCircuit, action: () => navigate("/adaptive") },
+      { id: "coding", label: "Open Coding Arena", group: "Practice", icon: Code2, action: () => navigate("/coding/new") },
+      { id: "clash", label: "Enter 1v1 Code Clash", group: "Practice", icon: Swords, action: () => navigate("/clash") },
+      { id: "create", label: "Create Proctored Mock Interview", group: "Practice", icon: Plus, action: () => navigate("/create-interview") },
+      ...(user
+        ? [
+            { id: "dash", label: "Go to Dashboard", group: "Workspace", icon: LayoutDashboard, action: () => navigate("/dashboard") },
+            { id: "analytics", label: "View Performance Analytics", group: "Workspace", icon: BarChart3, action: () => navigate("/analytics") },
+          ]
+        : [
+            { id: "home", label: "Go to Home", group: "Navigation", icon: Home, action: () => navigate("/") },
+            { id: "login", label: "Sign in to MockForge", group: "Account", icon: ArrowRight, action: () => navigate("/login") },
+          ]),
+      {
+        id: "theme",
+        label: dark ? "Switch to Light Mode" : "Switch to Dark Mode",
+        group: "Preferences",
+        icon: dark ? Sun : Moon,
+        action: () => toggle(),
+      },
+    ];
+
+    const q = cmdQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((item) => item.label.toLowerCase().includes(q) || item.group.toLowerCase().includes(q));
+  }, [cmdQuery, dark, navigate, toggle, user]);
+
+  const handleCmdKeyDown = (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setCmdIndex((prev) => (prev + 1) % Math.max(1, commandActions.length));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setCmdIndex((prev) => (prev - 1 + Math.max(1, commandActions.length)) % Math.max(1, commandActions.length));
+    } else if (e.key === "Enter" && commandActions[cmdIndex]) {
+      e.preventDefault();
+      const chosen = commandActions[cmdIndex];
+      closeCmdPalette();
+      chosen.action();
+    }
+  };
+
+  const pillSpring = prefersReduced
+    ? { duration: 0.01 }
+    : { type: "spring", stiffness: 460, damping: 34, mass: 0.6 };
 
   return (
     <>
@@ -30,16 +223,18 @@ export default function NavBar({ showLogout = true, rightSlot = null, onLogoClic
           top: 0,
           zIndex: 50,
           background: "var(--surface)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
           borderBottom: "1px solid var(--border)",
         }}
       >
+        <a href="#main-content" className="skip-link visually-hidden">
+          Skip to main content
+        </a>
+
         <div
           style={{
-            maxWidth: 1240,
+            maxWidth: 1280,
             margin: "0 auto",
-            padding: "0 24px",
+            padding: "0 20px",
             height: 60,
             display: "flex",
             alignItems: "center",
@@ -47,82 +242,247 @@ export default function NavBar({ showLogout = true, rightSlot = null, onLogoClic
             gap: 16,
           }}
         >
-          {/* Logo Emblem */}
-          <BrandLogo size={32} to={logoTo} onClick={onLogoClick} />
+          {/* Left Cluster: Brand + Shadcn/React-Bits Inline Sliding Menu */}
+          <div style={{ display: "flex", alignItems: "center", gap: 20, minWidth: 0 }}>
+            <div style={{ flexShrink: 0 }}>
+              <BrandLogo size={28} to={logoTo || (user ? "/dashboard" : "/")} onClick={onLogoClick} />
+            </div>
 
-          {/* Right actions */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-            {user && (
-              <>
-                <Link
-                  to="/adaptive"
-                  className="btn-press"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 14px",
-                    borderRadius: 10,
-                    border: "1px solid rgba(99,102,241,0.3)",
-                    background: "rgba(99,102,241,0.08)",
-                    color: "var(--forge)",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  Adaptive Practice
-                </Link>
-                <Link
-                  to="/coding/new"
-                  className="btn-press"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 14px",
-                    borderRadius: 10,
-                    border: "1px solid rgba(11,165,236,0.3)",
-                    background: "rgba(11,165,236,0.08)",
-                    color: "var(--forge)",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  Coding Arena
-                </Link>
-                <Link
-                  to="/clash"
-                  className="btn-press"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 14px",
-                    borderRadius: 10,
-                    border: "1px solid rgba(244,63,94,0.3)",
-                    background: "rgba(244,63,94,0.08)",
-                    color: "var(--red)",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                  }}
-                >
-                  1v1 Clash
-                </Link>
-              </>
-            )}
+            <div
+              className="hidden-mobile"
+              aria-hidden="true"
+              style={{ width: 1, height: 20, background: "var(--border)" }}
+            />
 
-            {/* Theme toggle */}
-            <button
-              onClick={toggle}
-              className="theme-btn btn-press"
-              title={dark ? "Switch to light" : "Switch to dark"}
+            {/* Sliding Pill Navigation (React Bits + Shadcn NavigationMenu) */}
+            <nav
+              aria-label="Primary"
+              className="hidden-mobile"
+              onMouseLeave={() => setHoveredNav(null)}
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                position: "relative",
+              }}
+            >
+              {/* Practice Rich Dropdown Trigger */}
+              <div
+                style={{ position: "relative" }}
+                onMouseEnter={handlePracticeEnter}
+                onMouseLeave={handlePracticeLeave}
+              >
+                <button
+                  type="button"
+                  aria-expanded={practiceOpen}
+                  aria-haspopup="true"
+                  onClick={() => setPracticeOpen((v) => !v)}
+                  className="nav-link-item"
+                  style={{
+                    color: isPracticeActive || practiceOpen ? "var(--text)" : undefined,
+                    fontWeight: isPracticeActive ? 600 : 500,
+                  }}
+                >
+                  {hoveredNav === "practice" && (
+                    <motion.span
+                      layoutId="nav-hover-pill"
+                      transition={pillSpring}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: 8,
+                        background: "var(--bg2)",
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                    <span>Practice</span>
+                    <ChevronDown
+                      size={14}
+                      aria-hidden="true"
+                      style={{
+                        transform: practiceOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)",
+                        opacity: 0.7,
+                      }}
+                    />
+                  </span>
+                  {isPracticeActive && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      transition={pillSpring}
+                      style={{
+                        position: "absolute",
+                        left: 12,
+                        right: 12,
+                        bottom: -12,
+                        height: 2,
+                        borderRadius: 2,
+                        background: "var(--text)",
+                      }}
+                    />
+                  )}
+                </button>
+
+                {/* Shadcn-style 2-Column Dropdown Panel */}
+                <AnimatePresence>
+                  {practiceOpen && (
+                    <motion.div
+                      initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      onMouseEnter={handlePracticeEnter}
+                      onMouseLeave={handlePracticeLeave}
+                      style={{
+                        position: "absolute",
+                        top: "calc(100% + 10px)",
+                        left: 0,
+                        width: 540,
+                        padding: 12,
+                        borderRadius: 12,
+                        background: "var(--surface)",
+                        border: "1px solid var(--border)",
+                        boxShadow: "var(--shadow-md)",
+                        display: "grid",
+                        gridTemplateColumns: "0.95fr 1.15fr",
+                        gap: 10,
+                        zIndex: 60,
+                      }}
+                    >
+                      {/* Featured Left Panel (Shadcn NavigationMenu signature) */}
+                      <Link
+                        to="/adaptive"
+                        onClick={() => setPracticeOpen(false)}
+                        style={{
+                          padding: 18,
+                          borderRadius: 8,
+                          background: "var(--bg2)",
+                          border: "1px solid var(--border)",
+                          textDecoration: "none",
+                          color: "inherit",
+                          display: "flex",
+                          flexDirection: "column",
+                          justifyContent: "flex-end",
+                          gap: 8,
+                        }}
+                      >
+                        <BrainCircuit size={22} color="var(--text)" aria-hidden="true" style={{ marginBottom: 6 }} />
+                        <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text)" }}>
+                          Adaptive practice
+                        </div>
+                        <p style={{ margin: 0, fontSize: 14, color: "var(--text2)", lineHeight: 1.45 }}>
+                          Voice and text interviews that dynamically scale with your technical depth.
+                        </p>
+                      </Link>
+
+                      {/* Right Action List */}
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        {PRACTICE_MENU_ITEMS.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <Link
+                              key={item.to}
+                              to={item.to}
+                              onClick={() => setPracticeOpen(false)}
+                              className="nav-dropdown-item"
+                            >
+                              <Icon size={17} color="var(--text2)" aria-hidden="true" style={{ marginTop: 2, flexShrink: 0 }} />
+                              <div>
+                                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", marginBottom: 2 }}>
+                                  {item.title}
+                                </div>
+                                <div style={{ fontSize: 13, color: "var(--text3)", lineHeight: 1.4 }}>
+                                  {item.desc}
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Direct Sliding Pill Nav Links */}
+              {directNavLinks.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={link.active ? "page" : undefined}
+                  onMouseEnter={() => {
+                    setHoveredNav(link.id);
+                    setPracticeOpen(false);
+                  }}
+                  className="nav-link-item"
+                >
+                  {hoveredNav === link.id && (
+                    <motion.span
+                      layoutId="nav-hover-pill"
+                      transition={pillSpring}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        borderRadius: 8,
+                        background: "var(--bg2)",
+                        zIndex: 0,
+                      }}
+                    />
+                  )}
+                  <span style={{ position: "relative", zIndex: 1 }}>{link.label}</span>
+                  {link.active && (
+                    <motion.span
+                      layoutId="nav-active-underline"
+                      transition={pillSpring}
+                      style={{
+                        position: "absolute",
+                        left: 12,
+                        right: 12,
+                        bottom: -12,
+                        height: 2,
+                        borderRadius: 2,
+                        background: "var(--text)",
+                      }}
+                    />
+                  )}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          {/* Right Cluster: Shadcn Command Search (⌘K) + Theme + Account */}
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            {rightSlot}
+
+            {/* Command Menu Trigger */}
+            <button
+              type="button"
+              onClick={openCmdPalette}
+              className="hidden-mobile cmd-trigger"
+              aria-label="Open command menu"
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                <Search size={14} aria-hidden="true" />
+                <span>Quick jump...</span>
+              </span>
+              <kbd className="nav-kbd">Ctrl K</kbd>
+            </button>
+
+            <motion.button
+              type="button"
+              onClick={(e) => toggle(e)}
+              whileHover={prefersReduced ? undefined : { scale: 1.04 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 500, damping: 26 }}
+              className="theme-btn"
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+              style={{
+                minWidth: 40,
+                minHeight: 40,
+                borderRadius: 8,
                 border: "1px solid var(--border)",
                 background: "var(--surface)",
                 color: "var(--text2)",
@@ -130,182 +490,276 @@ export default function NavBar({ showLogout = true, rightSlot = null, onLogoClic
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                overflow: "hidden",
               }}
             >
-              <span>
-                {dark ? (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                )}
-              </span>
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={dark ? "sun" : "moon"}
+                  initial={prefersReduced ? { opacity: 1 } : { opacity: 0, rotate: -70, scale: 0.65 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, rotate: 70, scale: 0.65 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                >
+                  {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+                </motion.span>
+              </AnimatePresence>
+            </motion.button>
 
-            {user && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  background: "var(--bg2)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 999,
-                  padding: "4px 12px 4px 4px",
-                }}
-              >
-                <div
-                  className="bg-forge-gradient"
+            {user ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  title="Go to Dashboard"
+                  className="btn-press"
                   style={{
-                    width: 27,
-                    height: 27,
-                    borderRadius: "50%",
-                    display: "flex",
+                    minHeight: 40,
+                    display: "inline-flex",
                     alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 11,
-                    color: "#fff",
-                    fontWeight: 700,
+                    gap: 8,
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
+                    padding: "4px 10px 4px 6px",
+                    textDecoration: "none",
                   }}
                 >
-                  {user.displayName?.[0] || "U"}
-                </div>
-                <span style={{ fontSize: 13, color: "var(--text2)", fontWeight: 500 }}>
-                  {user.displayName?.split(" ")[0]}
-                </span>
-              </div>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 13,
+                      color: "var(--bg)",
+                      background: "var(--text)",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {user.displayName?.[0]?.toUpperCase() || "U"}
+                  </div>
+                  <span className="hidden-mobile" style={{ fontSize: 14, color: "var(--text)", fontWeight: 600 }}>
+                    {user.displayName?.split(" ")[0] || "Account"}
+                  </span>
+                </Link>
+
+                {showLogout && (
+                  <SignOutControl onConfirm={confirmLogout} userEmail={user.email || ""} />
+                )}
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="hidden-mobile btn-press"
+                  style={{
+                    minHeight: 40,
+                    padding: "0 14px",
+                    borderRadius: 8,
+                    background: "var(--surface)",
+                    border: "1px solid var(--border)",
+                    color: "var(--text)",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                  }}
+                >
+                  Sign in
+                </Link>
+
+                <Link
+                  to="/login?mode=create"
+                  className="btn-press"
+                  style={{
+                    minHeight: 40,
+                    padding: "0 14px",
+                    borderRadius: 8,
+                    background: "var(--forge)",
+                    border: "1px solid var(--border-dark)",
+                    color: "var(--forge-contrast)",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                  }}
+                >
+                  Get started
+                </Link>
+              </>
             )}
 
-            {showLogout && user && (
-              <button
-                onClick={() => setShowConfirmLogout(true)}
-                title="Sign out"
-                className="btn-press"
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  border: "1px solid var(--border)",
-                  background: "var(--surface)",
-                  color: "var(--text2)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  transition: "color .2s, border-color .2s",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = "var(--red)";
-                  e.currentTarget.style.borderColor = "rgba(239,68,68,0.35)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = "var(--text2)";
-                  e.currentTarget.style.borderColor = "var(--border)";
-                }}
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-              </button>
-            )}
+            {/* Mobile Popover Menu Trigger (44x44px tap target) */}
+            <button
+              type="button"
+              className="show-mobile-only btn-press"
+              popoverTarget="mobile-nav-menu"
+              popoverTargetAction="toggle"
+              aria-controls="mobile-nav-menu"
+              aria-label="Open navigation menu"
+              style={{
+                minWidth: 44,
+                minHeight: 44,
+                borderRadius: 8,
+                border: "1px solid var(--border)",
+                background: "var(--surface)",
+                color: "var(--text)",
+                cursor: "pointer",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+
+            <div
+              id="mobile-nav-menu"
+              ref={mobileMenuRef}
+              popover="auto"
+              className="mobile-nav-popover"
+            >
+              <nav aria-label="Mobile" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {mobileLinks.map((link) => {
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      aria-current={link.active ? "page" : undefined}
+                      className="nav-link-item"
+                      style={{
+                        width: "100%",
+                        minHeight: 44,
+                        padding: "10px 12px",
+                        background: link.active ? "var(--bg2)" : "transparent",
+                      }}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{link.label}</span>
+                    </Link>
+                  );
+                })}
+                {user ? (
+                  <Link
+                    to="/create-interview"
+                    className="nav-link-item"
+                    style={{
+                      width: "100%",
+                      minHeight: 44,
+                      padding: "10px 12px",
+                      marginTop: 4,
+                      background: "var(--forge)",
+                      color: "var(--forge-contrast)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    <span>New interview</span>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="nav-link-item"
+                    style={{ width: "100%", minHeight: 44, padding: "10px 12px", marginTop: 4 }}
+                  >
+                    <span>Sign in</span>
+                  </Link>
+                )}
+              </nav>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* Logout Confirmation Modal */}
-      {showConfirmLogout && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 9999,
-            background: "rgba(0,0,0,0.65)",
-            backdropFilter: "blur(8px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-          }}
-        >
-          <div
-            className="glass afu"
-            style={{
-              width: "100%",
-              maxWidth: 420,
-              borderRadius: 24,
-              padding: 28,
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
-              textAlign: "center",
+      {/* Shadcn-style Command Palette Dialog (Ctrl+K / Cmd+K) */}
+      <dialog
+        ref={cmdDialogRef}
+        className="cmd-dialog"
+        aria-label="Command menu"
+        onClick={(e) => {
+          if (e.target === cmdDialogRef.current) closeCmdPalette();
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
+          <Search size={16} color="var(--text3)" aria-hidden="true" />
+          <input
+            ref={cmdInputRef}
+            type="text"
+            value={cmdQuery}
+            onChange={(e) => {
+              setCmdQuery(e.target.value);
+              setCmdIndex(0);
             }}
-          >
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 16,
-                background: "rgba(239,68,68,0.12)",
-                border: "1px solid rgba(239,68,68,0.3)",
-                color: "var(--red)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                margin: "0 auto 16px",
-              }}
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
-            </div>
-
-            <h3 style={{ margin: "0 0 8px", fontSize: 19, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
-              Confirm Sign Out
-            </h3>
-            <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text2)", lineHeight: 1.6 }}>
-              Are you sure you want to sign out of your MockForge session?
-            </p>
-
-            <div style={{ display: "flex", gap: 12 }}>
-              <button
-                onClick={() => setShowConfirmLogout(false)}
-                className="btn-press"
-                style={{
-                  flex: 1,
-                  padding: "10px 18px",
-                  borderRadius: 12,
-                  background: "var(--bg2)",
-                  border: "1px solid var(--border)",
-                  color: "var(--text)",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={confirmLogout}
-                className="btn-press"
-                style={{
-                  flex: 1,
-                  padding: "10px 18px",
-                  borderRadius: 12,
-                  background: "var(--red)",
-                  border: "none",
-                  color: "#fff",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  boxShadow: "0 4px 16px rgba(239,68,68,0.35)",
-                }}
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
+            onKeyDown={handleCmdKeyDown}
+            placeholder="Type a command or jump to a page..."
+            style={{
+              flex: 1,
+              border: "none",
+              background: "transparent",
+              color: "var(--text)",
+              fontSize: 16,
+              outline: "none",
+              padding: 0,
+            }}
+          />
+          <kbd className="nav-kbd">Esc</kbd>
         </div>
-      )}
+
+        <div style={{ maxHeight: 340, overflowY: "auto", padding: 8 }}>
+          {commandActions.length === 0 ? (
+            <div style={{ padding: "24px 12px", textAlign: "center", fontSize: 14, color: "var(--text3)" }}>
+              No matching commands.
+            </div>
+          ) : (
+            commandActions.map((item, idx) => {
+              const Icon = item.icon;
+              const selected = idx === cmdIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onMouseEnter={() => setCmdIndex(idx)}
+                  onClick={() => {
+                    closeCmdPalette();
+                    item.action();
+                  }}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "none",
+                    background: selected ? "var(--bg2)" : "transparent",
+                    color: "var(--text)",
+                    fontSize: 14,
+                    fontWeight: selected ? 600 : 500,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                    <Icon size={16} color={selected ? "var(--text)" : "var(--text3)"} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--text3)" }}>
+                    <span>{item.group}</span>
+                    {selected && <CornerDownLeft size={13} aria-hidden="true" />}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </dialog>
     </>
   );
 }

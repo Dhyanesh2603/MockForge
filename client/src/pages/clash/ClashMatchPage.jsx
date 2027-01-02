@@ -190,10 +190,10 @@ export default function ClashMatchPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ width: 44, height: 44, borderRadius: "50%", border: "3px solid #f43f5e", borderTopColor: "transparent", margin: "0 auto 16px" }} className="asp" />
-          <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif", margin: "0 0 6px" }}>
+          <h3 style={{ fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif", margin: "0 0 6px" }}>
             Connecting to 1v1 Clash Arena...
           </h3>
           <p style={{ color: "var(--text2)", fontSize: 13, margin: 0 }}>
@@ -207,7 +207,7 @@ export default function ClashMatchPage() {
   {/* WAITING PAGE WHEN USER HAS SUBMITTED */}
   if (isSubmitted || isSubmitting) {
     return (
-      <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
         <NavBar onLogoClick={() => navigate("/dashboard")} />
         <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
 
@@ -222,7 +222,7 @@ export default function ClashMatchPage() {
               1v1 CODE BATTLE
             </span>
 
-            <h2 style={{ fontFamily: "Syne, sans-serif", fontSize: 24, fontWeight: 800, color: "var(--text)", margin: "8px 0 12px" }}>
+            <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 24, fontWeight: 800, color: "var(--text)", margin: "8px 0 12px" }}>
               {evaluatingMsg ? "AI Code & Complexity Evaluation in Progress..." : opponentSubmitted ? "Both Candidates Submitted!" : "Code Submitted! Waiting for Opponent Result..."}
             </h2>
 
@@ -292,7 +292,7 @@ export default function ClashMatchPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
       <NavBar onLogoClick={() => setShowAbortModal(true)} />
       <div className="bg-grid" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0 }} />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column" }}>
@@ -301,7 +301,7 @@ export default function ClashMatchPage() {
 
         {/* Abort / Exit Challenge Confirmation Modal */}
         {showAbortModal && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
             <div className="glass glow-red-sm afu" style={{ borderRadius: 24, padding: 32, maxWidth: 440, width: "100%", border: "1px solid var(--border)", textAlign: "center" }}>
               <div
                 style={{
@@ -324,7 +324,7 @@ export default function ClashMatchPage() {
                 </svg>
               </div>
 
-              <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 20, fontWeight: 800, color: "var(--text)", margin: "0 0 8px" }}>
+              <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: 800, color: "var(--text)", margin: "0 0 8px" }}>
                 Exit 1v1 Challenge?
               </h3>
               <p style={{ color: "var(--text2)", fontSize: 14, lineHeight: 1.5, margin: "0 0 24px" }}>
@@ -374,7 +374,7 @@ export default function ClashMatchPage() {
         )}
         {/* Dedicated 1v1 Code Battle Arena Layout when matchType === "coding" */}
         {matchType === "coding" ? (
-          <div style={{ display: "flex", flex: 1, height: "calc(100vh - 61px)", overflow: "hidden" }}>
+          <div style={{ display: "flex", flex: 1, height: "calc(100dvh - 61px)", overflow: "hidden" }}>
             {/* Left Panel: Problem Statement, Test Cases, and Run Results */}
             <div
               style={{
@@ -451,7 +451,7 @@ export default function ClashMatchPage() {
                     </span>
                   </div>
 
-                  <h2 style={{ fontFamily: "Syne, sans-serif", fontSize: 20, fontWeight: 800, color: "var(--text)", margin: 0 }}>
+                  <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 20, fontWeight: 800, color: "var(--text)", margin: 0 }}>
                     {currentQ.title || `Problem #${currentIdx + 1}`}
                   </h2>
 
@@ -471,7 +471,7 @@ export default function ClashMatchPage() {
 
                   {/* Sample Test Cases */}
                   <div>
-                    <h4 style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 8, fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 8, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       Sample Test Cases
                     </h4>
                     {(currentQ.sampleTestCases || []).map((tc, idx) => (
@@ -507,10 +507,10 @@ export default function ClashMatchPage() {
             {/* Top Bar: Progress, Timer, and Abort Button */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
-                <span style={{ fontSize: 11, fontFamily: "monospace", color: "#f43f5e", fontWeight: 700 }}>
+                <span className="mono-tag">
                   QUESTION {currentIdx + 1} OF {questions.length || 1}
                 </span>
-                <h2 style={{ fontFamily: "Syne, sans-serif", fontSize: 20, fontWeight: 800, color: "var(--text)", margin: 0 }}>
+                <h2 style={{ fontSize: 20, fontWeight: 700, color: "var(--text)", margin: "6px 0 0" }}>
                   1v1 Head-to-Head Clash
                 </h2>
               </div>
@@ -556,17 +556,17 @@ export default function ClashMatchPage() {
                 </span>
               </div>
               <div style={{ width: 120, height: 6, background: "var(--bg3)", borderRadius: 999, overflow: "hidden" }}>
-                <div style={{ height: "100%", background: "#f43f5e", width: `${((opponentIdx + 1) / (questions.length || 1)) * 100}%`, transition: "width 0.3s" }} />
+                <div style={{ height: "100%", background: "var(--amber)", width: `${((opponentIdx + 1) / (questions.length || 1)) * 100}%`, transition: "width 0.3s" }} />
               </div>
             </div>
 
             {/* Question Box */}
             {currentQ && (
-              <div className="glass glow-red-sm" style={{ borderRadius: 24, padding: 28, border: "1px solid var(--border)", marginBottom: 24 }}>
+              <div className="crisp-card" style={{ padding: 26, marginBottom: 22 }}>
                 <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".06em" }}>
                   QUESTION {currentIdx + 1}
                 </span>
-                <h3 style={{ fontFamily: "Syne, sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "8px 0 16px", lineHeight: 1.5 }}>
+                <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 18, fontWeight: 700, color: "var(--text)", margin: "8px 0 16px", lineHeight: 1.5 }}>
                   {currentQ.question_text}
                 </h3>
 
@@ -605,9 +605,9 @@ export default function ClashMatchPage() {
                   onClick={handleNext}
                   className="btn-press"
                   style={{
-                    padding: "10px 24px", borderRadius: 12, border: "none",
-                    background: "linear-gradient(135deg, #f43f5e, #e11d48)", color: "#fff",
-                    fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: 14, cursor: "pointer"
+                    padding: "10px 22px", borderRadius: 10, border: "1px solid var(--border-dark)",
+                    background: "var(--forge)", color: "var(--forge-contrast)",
+                    fontWeight: 600, fontSize: 13.5, cursor: "pointer"
                   }}
                 >
                   Next Question →
@@ -616,11 +616,11 @@ export default function ClashMatchPage() {
                 <button
                   onClick={() => setShowAbortModal(true)}
                   disabled={isSubmitting}
-                  className="btn-press glow-red-sm"
+                  className="btn-press"
                   style={{
-                    padding: "10px 28px", borderRadius: 12, border: "none",
-                    background: "linear-gradient(135deg, #10b981, #059669)", color: "#fff",
-                    fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 14, cursor: "pointer",
+                    padding: "10px 24px", borderRadius: 10, border: "none",
+                    background: "var(--green)", color: "#fff",
+                    fontWeight: 600, fontSize: 13.5, cursor: "pointer",
                     display: "inline-flex", alignItems: "center", gap: 8
                   }}
                 >

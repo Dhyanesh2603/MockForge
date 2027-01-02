@@ -34,12 +34,11 @@ function Countdown({ role, onDone }) {
           Interview starting in
         </p>
         {n>0?(
-          <div key={n} className="count-anim" style={{fontFamily:"Syne,sans-serif",fontWeight:800,fontSize:"clamp(5rem,18vw,9rem)",lineHeight:1,
-            background:"linear-gradient(135deg,#38bdf8,#0ba5ec)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>
+          <div key={n} className="count-anim" style={{fontWeight:800,fontSize:"clamp(5rem,18vw,9rem)",lineHeight:1,color:"var(--text)"}}>
             {n}
           </div>
         ):(
-          <div className="count-anim" style={{fontFamily:"Syne,sans-serif",fontWeight:800,fontSize:"clamp(2rem,7vw,4rem)",color:"var(--green)",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+          <div className="count-anim" style={{fontWeight:800,fontSize:"clamp(2rem,7vw,4rem)",color:"var(--green)",display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
             Go! <MotionIcon icon={Rocket} size={36} color="var(--green)" animate="bounce" />
           </div>
         )}
@@ -53,20 +52,20 @@ function Countdown({ role, onDone }) {
 function PauseModal({ onConfirm, onCancel }) {
   return (
     <div style={{position:"fixed",inset:0,zIndex:150,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
-      <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.7)",backdropFilter:"blur(8px)"}} onClick={onCancel}/>
-      <div className="glass afu" style={{position:"relative",borderRadius:22,padding:32,maxWidth:400,width:"100%",boxShadow:"0 24px 80px rgba(0,0,0,.5)",border:"1px solid var(--border)",textAlign:"center"}}>
-        <div style={{marginBottom:14}}><MotionIcon icon={Pause} size={42} color="var(--forge)" animate="pulse" /></div>
-        <h3 style={{fontFamily:"Syne,sans-serif",fontWeight:700,fontSize:20,color:"var(--text)",margin:"0 0 10px"}}>
+      <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.7)",}} onClick={onCancel}/>
+      <div className="crisp-card afu" style={{position:"relative",borderRadius:16,padding:28,maxWidth:400,width:"100%",textAlign:"center"}}>
+        <div style={{marginBottom:14}}><MotionIcon icon={Pause} size={36} color="var(--text)" animate="pulse" /></div>
+        <h3 style={{fontWeight:700,fontSize:19,color:"var(--text)",margin:"0 0 10px"}}>
           Pause Interview Session?
         </h3>
-        <p style={{color:"var(--text2)",fontSize:14,lineHeight:1.6,marginBottom:24}}>
+        <p style={{color:"var(--text2)",fontSize:14,lineHeight:1.6,marginBottom:22}}>
           Are you sure you want to pause this test? Your answers and remaining time will be saved, and you can resume anytime from your dashboard.
         </p>
-        <div style={{display:"flex",gap:12}}>
-          <button onClick={onCancel} className="btn-press" style={{flex:1,padding:"12px 14px",borderRadius:12,border:"1px solid var(--border)",background:"var(--surface)",color:"var(--text)",fontSize:14,fontWeight:600,cursor:"pointer"}}>
+        <div style={{display:"flex",gap:10}}>
+          <button onClick={onCancel} className="btn-press" style={{flex:1,padding:"10px 14px",borderRadius:10,border:"1px solid var(--border)",background:"var(--bg2)",color:"var(--text)",fontSize:13.5,fontWeight:600,cursor:"pointer"}}>
             Continue Test
           </button>
-          <button onClick={onConfirm} className="bg-forge-gradient btn-press" style={{flex:1,padding:"12px 14px",borderRadius:12,border:"none",color:"#fff",fontSize:14,fontWeight:600,cursor:"pointer"}}>
+          <button onClick={onConfirm} className="btn-press" style={{flex:1,padding:"10px 14px",borderRadius:10,border:"1px solid var(--border-dark)",background:"var(--forge)",color:"var(--forge-contrast)",fontSize:13.5,fontWeight:600,cursor:"pointer"}}>
             Pause & Exit
           </button>
         </div>
@@ -79,22 +78,21 @@ function PauseModal({ onConfirm, onCancel }) {
 function ConfirmModal({ flagCount, onConfirm, onCancel }) {
   return(
     <div style={{position:"fixed",inset:0,zIndex:100,display:"flex",alignItems:"center",justifyContent:"center",padding:24}}>
-      <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.65)",backdropFilter:"blur(6px)"}} onClick={onCancel}/>
-      <div className="glass afu" style={{position:"relative",borderRadius:22,padding:36,maxWidth:380,width:"100%",
-                                         boxShadow:"0 24px 80px rgba(0,0,0,.4)",border:"1px solid var(--border)"}}>
-        <div style={{textAlign:"center",marginBottom:16}}><MotionIcon icon={AlertTriangle} size={40} color="#fbbf24" animate="bounce" /></div>
-        <h3 style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:20,color:"var(--text)",textAlign:"center",margin:"0 0 10px"}}>Submit Interview?</h3>
+      <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.65)",}} onClick={onCancel}/>
+      <div className="crisp-card afu" style={{position:"relative",borderRadius:16,padding:28,maxWidth:380,width:"100%"}}>
+        <div style={{textAlign:"center",marginBottom:14}}><MotionIcon icon={AlertTriangle} size={36} color="var(--amber)" animate="bounce" /></div>
+        <h3 style={{fontWeight:700,fontSize:19,color:"var(--text)",textAlign:"center",margin:"0 0 8px"}}>Submit Interview?</h3>
         <p style={{color:"var(--text2)",fontSize:14,textAlign:"center",lineHeight:1.6,marginBottom:6}}>
           You cannot edit answers after submission.
         </p>
         {flagCount>0&&(
-          <p style={{color:"#fbbf24",fontSize:13,textAlign:"center",marginBottom:18,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
-            <MotionIcon icon={Flag} size={14} color="#fbbf24" /> You have {flagCount} flagged question{flagCount>1?"s":""} — review before submitting?
+          <p style={{color:"var(--amber)",fontSize:13,textAlign:"center",marginBottom:16,display:"flex",alignItems:"center",justifyContent:"center",gap:6}}>
+            <MotionIcon icon={Flag} size={14} color="var(--amber)" /> You have {flagCount} flagged question{flagCount>1?"s":""} — review before submitting?
           </p>
         )}
-        <div style={{display:"flex",gap:12,marginTop:20}}>
-          <button onClick={onCancel} className="btn-press" style={{flex:1,padding:12,borderRadius:12,border:"1px solid var(--border)",background:"var(--surface)",color:"var(--text)",fontSize:14,fontWeight:600,cursor:"pointer"}}>Back</button>
-          <button onClick={onConfirm} className="bg-forge-gradient btn-press" style={{flex:1,padding:12,borderRadius:12,border:"none",color:"#fff",fontSize:14,fontWeight:600,cursor:"pointer"}}>Submit Now</button>
+        <div style={{display:"flex",gap:10,marginTop:20}}>
+          <button onClick={onCancel} className="btn-press" style={{flex:1,padding:10,borderRadius:10,border:"1px solid var(--border)",background:"var(--bg2)",color:"var(--text)",fontSize:13.5,fontWeight:600,cursor:"pointer"}}>Back</button>
+          <button onClick={onConfirm} className="btn-press" style={{flex:1,padding:10,borderRadius:10,border:"1px solid var(--border-dark)",background:"var(--forge)",color:"var(--forge-contrast)",fontSize:13.5,fontWeight:600,cursor:"pointer"}}>Submit Now</button>
         </div>
       </div>
     </div>
@@ -258,7 +256,7 @@ export default function InterviewDetailsPage() {
   const answeredCount=Object.keys(answers).length;
 
   if(loading) return(
-    <div style={{minHeight:"100vh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <div style={{minHeight:"100dvh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
       <div style={{textAlign:"center"}}>
         <div style={{width:40,height:40,borderRadius:"50%",border:"2px solid var(--forge)",borderTopColor:"transparent",margin:"0 auto 12px"}} className="asp"/>
         <p style={{color:"var(--text2)",fontSize:14}}>Loading session…</p>
@@ -267,7 +265,7 @@ export default function InterviewDetailsPage() {
   );
 
   if (!interview || !questions || questions.length === 0) return (
-    <div style={{minHeight:"100vh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+    <div style={{minHeight:"100dvh",background:"var(--bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
       <div style={{textAlign:"center",padding:24}}>
         <p style={{color:"#f87171",fontSize:16,fontWeight:600,marginBottom:12}}>Interview session not found or has no questions.</p>
         <button onClick={() => navigate("/dashboard")} className="btn-press" style={{padding:"8px 18px",borderRadius:12,background:"var(--surface)",border:"1px solid var(--border)",color:"var(--text)",fontSize:14,fontWeight:600,cursor:"pointer"}}>
@@ -295,17 +293,17 @@ export default function InterviewDetailsPage() {
   const isReview=reviewLater.has(cur?.id);
 
   return(
-    <div style={{minHeight:"100vh",background:"var(--bg)",display:"flex",flexDirection:"column"}}>
+    <div style={{minHeight:"100dvh",background:"var(--bg)",display:"flex",flexDirection:"column"}}>
       {showPause && <PauseModal onConfirm={() => { setShowPause(false); navigate("/dashboard"); }} onCancel={() => setShowPause(false)} />}
       {showConfirm && <ConfirmModal flagCount={flagged.size} onConfirm={() => { setShowConfirm(false); doSubmit(); }} onCancel={() => setShowConfirm(false)} />}
 
       {/* top progress bar */}
       <div style={{position:"fixed",top:0,left:0,right:0,height:3,background:"var(--border)",zIndex:60}}>
-        <div style={{height:"100%",width:`${pct}%`,background:"linear-gradient(135deg,#0ba5ec,#065986)",transition:"width .5s"}}/>
+        <div style={{height:"100%",width:`${pct}%`,background:"var(--forge)",transition:"width .4s"}}/>
       </div>
 
       {/* header */}
-      <header style={{position:"sticky",top:3,zIndex:50,background:"var(--surface)",backdropFilter:"blur(16px)",WebkitBackdropFilter:"blur(16px)",borderBottom:"1px solid var(--border)"}}>
+      <header style={{position:"sticky",top:3,zIndex:50,background:"var(--surface)",WebkitborderBottom:"1px solid var(--border)"}}>
         <div style={{maxWidth:960,margin:"0 auto",padding:"0 20px",height:58,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
           <div style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}>
             <button
@@ -322,7 +320,7 @@ export default function InterviewDetailsPage() {
               <ArrL/>
             </button>
             <div style={{minWidth:0}}>
-              <p style={{fontFamily:"Syne,sans-serif",fontWeight:600,fontSize:14,color:"var(--text)",margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{interview?.role}</p>
+              <p style={{fontWeight:700,fontSize:14,color:"var(--text)",margin:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{interview?.role}</p>
               <p style={{fontSize:11,color:"var(--text3)",margin:0,fontFamily:"monospace"}}>{interview?.tech_stack} · {interview?.difficulty}</p>
             </div>
           </div>
@@ -376,26 +374,26 @@ export default function InterviewDetailsPage() {
             </div>
             <div style={{display:"flex",alignItems:"center",gap:8}}>
               <div style={{width:88,height:4,background:"var(--border)",borderRadius:999,overflow:"hidden"}}>
-                <div style={{height:"100%",width:`${pct}%`,background:"linear-gradient(135deg,#0ba5ec,#065986)",borderRadius:999,transition:"width .5s"}}/>
+                <div style={{height:"100%",width:`${pct}%`,background:"var(--forge)",borderRadius:999,transition:"width .4s"}}/>
               </div>
               <span style={{fontSize:11,color:"var(--text3)",fontFamily:"monospace"}}>{Math.round(pct)}%</span>
             </div>
           </div>
 
           {/* Question card */}
-          <div className="glass glow-blue-sm" style={{borderRadius:22,padding:28,marginBottom:18,border:"1px solid var(--border)"}}>
+          <div className="crisp-card" style={{padding:26,marginBottom:18}}>
             {/* status badges */}
             {(isFlagged||isReview)&&(
               <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
-                {isFlagged&&<span className="flag-badge" style={{fontSize:11,padding:"2px 10px",borderRadius:999,fontWeight:600,display:"inline-flex",alignItems:"center",gap:4}}><MotionIcon icon={Flag} size={12} color="#fbbf24" /> Flagged</span>}
-                {isReview&&<span style={{fontSize:11,padding:"2px 10px",borderRadius:999,fontWeight:600,background:"rgba(167,139,250,.12)",border:"1px solid rgba(167,139,250,.3)",color:"#a78bfa",display:"inline-flex",alignItems:"center",gap:4}}><MotionIcon icon={BookOpen} size={12} color="#a78bfa" /> Review Later</span>}
+                {isFlagged&&<span className="flag-badge" style={{fontSize:11,padding:"2px 10px",borderRadius:6,fontWeight:600,display:"inline-flex",alignItems:"center",gap:4}}><MotionIcon icon={Flag} size={12} color="var(--amber)" /> Flagged</span>}
+                {isReview&&<span style={{fontSize:11,padding:"2px 10px",borderRadius:6,fontWeight:600,background:"var(--bg2)",border:"1px solid var(--border-strong)",color:"var(--text)",display:"inline-flex",alignItems:"center",gap:4}}><MotionIcon icon={BookOpen} size={12} color="var(--text)" /> Review Later</span>}
               </div>
             )}
 
             {/* question text */}
             <div style={{display:"flex",gap:12,marginBottom:20}}>
-              <div className="bg-forge-gradient" style={{width:28,height:28,borderRadius:9,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
-                <span style={{color:"#fff",fontSize:11,fontWeight:700}}>Q</span>
+              <div style={{width:28,height:28,borderRadius:8,background:"var(--forge)",color:"var(--forge-contrast)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                <span style={{fontSize:11,fontWeight:700,fontFamily:"'JetBrains Mono',monospace"}}>Q</span>
               </div>
               <p style={{fontSize:16,fontWeight:500,color:"var(--text)",lineHeight:1.7,margin:0}}>{cur?.question_text}</p>
             </div>
@@ -437,16 +435,16 @@ export default function InterviewDetailsPage() {
                   style={{display:"flex",alignItems:"center",gap:5,padding:"5px 11px",borderRadius:9,fontSize:12,fontWeight:600,cursor:"pointer",
                           border:isFlagged?"1px solid rgba(251,191,36,.45)":"1px solid var(--border)",
                           background:isFlagged?"rgba(251,191,36,.1)":"var(--surface)",
-                          color:isFlagged?"#fbbf24":"var(--text3)",transition:"all .2s"}}>
+                          color:isFlagged?"#fbbf24":"var(--text3)",transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease"}}>
                   <MotionIcon icon={Flag} size={13} color={isFlagged?"#fbbf24":"currentColor"} /> {isFlagged?"Flagged":"Flag"}
                 </button>
                 {/* Review Later */}
                 <button onClick={toggleReview} className="btn-press"
-                  style={{display:"flex",alignItems:"center",gap:5,padding:"5px 11px",borderRadius:9,fontSize:12,fontWeight:600,cursor:"pointer",
-                          border:isReview?"1px solid rgba(167,139,250,.45)":"1px solid var(--border)",
-                          background:isReview?"rgba(167,139,250,.1)":"var(--surface)",
-                          color:isReview?"#a78bfa":"var(--text3)",transition:"all .2s"}}>
-                  <MotionIcon icon={BookOpen} size={13} color={isReview?"#a78bfa":"currentColor"} /> {isReview?"Remove":"Review Later"}
+                  style={{display:"flex",alignItems:"center",gap:5,padding:"5px 11px",borderRadius:8,fontSize:12,fontWeight:600,cursor:"pointer",
+                          border:isReview?"1px solid var(--border-dark)":"1px solid var(--border)",
+                          background:isReview?"var(--bg2)":"var(--surface)",
+                          color:isReview?"var(--text)":"var(--text3)",transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease"}}>
+                  <MotionIcon icon={BookOpen} size={13} color={isReview?"var(--text)":"currentColor"} /> {isReview?"Remove":"Review Later"}
                 </button>
               </div>
               <span style={{fontSize:11,color:"var(--text3)",fontFamily:"monospace"}}>{(answers[cur?.id]||"").length} chars</span>
@@ -479,11 +477,11 @@ export default function InterviewDetailsPage() {
               )}
             </button>
 
-            <button onClick={()=>setIdx(i=>i+1)} disabled={idx===questions.length-1} className="bg-forge-gradient btn-press"
-              style={{display:"flex",alignItems:"center",gap:7,padding:"10px 18px",borderRadius:12,border:"none",
-                      color:"#fff",fontSize:13,fontWeight:600,
+            <button onClick={()=>setIdx(i=>i+1)} disabled={idx===questions.length-1} className="btn-press"
+              style={{display:"flex",alignItems:"center",gap:7,padding:"10px 18px",borderRadius:10,border:"1px solid var(--border-dark)",
+                      background:"var(--forge)",color:"var(--forge-contrast)",fontSize:13,fontWeight:600,
                       cursor:idx===questions.length-1?"not-allowed":"pointer",
-                      opacity:idx===questions.length-1?.3:1}}>
+                      opacity:idx===questions.length-1?.35:1}}>
               Next <ArrR/>
             </button>
           </div>
@@ -500,15 +498,15 @@ export default function InterviewDetailsPage() {
                 const rev=reviewLater.has(q.id);
                 const cur=i===idx;
                 return(
-                  <button key={q.id} onClick={()=>setIdx(i)} className={cur?"bg-forge-gradient btn-press":"btn-press"}
-                    style={{width:"100%",aspectRatio:"1",borderRadius:8,fontSize:11,fontFamily:"monospace",fontWeight:700,cursor:"pointer",
-                            border:cur?"none":flg?"1px solid rgba(251,191,36,.4)":rev?"1px solid rgba(167,139,250,.4)":ans?"1px solid rgba(var(--forge-rgb),.35)":"1px solid var(--border)",
-                            background:cur?"":flg?"rgba(251,191,36,.08)":rev?"rgba(167,139,250,.08)":ans?"rgba(var(--forge-rgb),.08)":"var(--surface)",
-                            color:cur?"#fff":flg?"#fbbf24":rev?"#a78bfa":ans?"var(--forge)":"var(--text3)",
-                            transition:"all .18s",position:"relative"}}>
+                  <button key={q.id} onClick={()=>setIdx(i)} className="btn-press"
+                    style={{width:"100%",aspectRatio:"1",borderRadius:8,fontSize:11,fontFamily:"'JetBrains Mono',monospace",fontWeight:700,cursor:"pointer",
+                            border:cur?"1px solid var(--border-dark)":flg?"1px solid var(--amber)":rev?"1px solid var(--border-strong)":ans?"1px solid var(--green)":"1px solid var(--border)",
+                            background:cur?"var(--forge)":flg?"var(--amber-subtle)":rev?"var(--bg2)":ans?"var(--green-subtle)":"var(--surface)",
+                            color:cur?"var(--forge-contrast)":flg?"var(--amber)":rev?"var(--text)":ans?"var(--green)":"var(--text3)",
+                            transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",position:"relative"}}>
                     {i+1}
-                    {flg&&<span style={{position:"absolute",top:1,right:1,width:4,height:4,borderRadius:"50%",background:"#fbbf24"}}/>}
-                    {rev&&!flg&&<span style={{position:"absolute",top:1,right:1,width:4,height:4,borderRadius:"50%",background:"#a78bfa"}}/>}
+                    {flg&&<span style={{position:"absolute",top:2,right:2,width:4,height:4,borderRadius:"50%",background:"var(--amber)"}}/>}
+                    {rev&&!flg&&<span style={{position:"absolute",top:2,right:2,width:4,height:4,borderRadius:"50%",background:"var(--text)"}}/>}
                   </button>
                 );
               })}
@@ -516,7 +514,7 @@ export default function InterviewDetailsPage() {
 
             {/* legend */}
             <div style={{marginTop:12,display:"flex",flexDirection:"column",gap:4}}>
-              {[["var(--forge)","Answered"],["#fbbf24","Flagged"],["#a78bfa","Review Later"],["var(--text3)","Not done"]].map(([c,l])=>(
+              {[["var(--green)","Answered"],["var(--amber)","Flagged"],["var(--text)","Review Later"],["var(--text3)","Not done"]].map(([c,l])=>(
                 <div key={l} style={{display:"flex",alignItems:"center",gap:6}}>
                   <div style={{width:7,height:7,borderRadius:"50%",background:c,flexShrink:0}}/>
                   <span style={{fontSize:10,color:"var(--text3)"}}>{l}</span>

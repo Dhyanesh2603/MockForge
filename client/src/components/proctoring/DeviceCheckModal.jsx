@@ -126,8 +126,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
         justifyContent: "center",
         padding: 24,
         background: "rgba(0, 0, 0, 0.75)",
-        backdropFilter: "blur(8px)",
-      }}
+        }}
     >
       <div
         className="glass"
@@ -145,7 +144,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
         </div>
         <h3
           style={{
-            fontFamily: "Syne, sans-serif",
+            fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontWeight: 800,
             fontSize: 22,
             color: "var(--text)",
@@ -243,8 +242,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
                 padding: "6px 10px",
                 borderRadius: 999,
                 background: "rgba(0,0,0,0.65)",
-                backdropFilter: "blur(4px)",
-              }}
+                }}
             >
               <MotionIcon icon={Mic} size={14} color="#fff" />
               <div
@@ -284,7 +282,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
                   border: "none",
                   background: "linear-gradient(135deg, #38bdf8, #0284c7)",
                   color: "#fff",
-                  fontFamily: "Syne, sans-serif",
+                  fontFamily: "'Plus Jakarta Sans', sans-serif",
                   fontWeight: 700,
                   fontSize: 15,
                   cursor: "pointer",
@@ -332,7 +330,7 @@ export default function DeviceCheckModal({ onReady, onCancel }) {
                 border: "none",
                 background: "linear-gradient(135deg, #34d399, #10b981)",
                 color: "#fff",
-                fontFamily: "Syne, sans-serif",
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
                 fontWeight: 800,
                 fontSize: 15,
                 cursor: "pointer",

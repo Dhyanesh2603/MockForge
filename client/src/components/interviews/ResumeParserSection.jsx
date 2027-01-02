@@ -69,7 +69,7 @@ export default function ResumeParserSection({ onResumeParsed = () => {} }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
         <MotionIcon icon={FileText} size={22} color="var(--forge)" animate="hover" />
         <div>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
             AI Resume & Portfolio Weakness Matcher
           </h3>
           <p style={{ margin: 0, fontSize: 12, color: "var(--text3)" }}>

@@ -205,95 +205,89 @@ export default function AdaptiveInterviewPage() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
       <NavBar onLogoClick={handleLogoClick} />
       <div className="bg-ambient" />
 
-      <main style={{ flex: 1, maxWidth: 1040, width: "100%", margin: "0 auto", padding: "32px 24px", position: "relative", zIndex: 1 }}>
+      <main id="main-content" style={{ flex: 1, maxWidth: 1040, width: "100%", margin: "0 auto", padding: "32px 24px", position: "relative", zIndex: 1 }}>
 
         {/* ── STEP 1: SETUP FORM ── */}
         {!sessionStarted && (
           <div style={{ display: "flex", flexDirection: "column", gap: 24, maxWidth: 880, margin: "0 auto" }}>
             
-            {/* Top Bar with Exit Button */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            {/* Top Bar */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
               <div>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--forge)", fontFamily: "monospace", textTransform: "uppercase" }}>
-                  ADAPTIVE PRACTICE ENGINE
-                </span>
-                <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: 26, margin: "2px 0 0", color: "var(--text)" }}>
-                  Select Topic & Interview Rubric
-                </h2>
+                <h1 style={{ fontWeight: 700, fontSize: "clamp(1.6rem, 3vw, 2.2rem)", margin: 0, color: "var(--text)" }}>
+                  Select topic and interview rubric
+                </h1>
               </div>
 
               <button
-                onClick={() => navigate("/dashboard")}
+                type="button"
+                onClick={() => navigate("/")}
                 className="btn-press"
                 style={{
-                  padding: "8px 16px",
+                  padding: "8px 14px",
                   borderRadius: 10,
-                  background: "rgba(239,68,68,0.1)",
-                  border: "1px solid rgba(239,68,68,0.3)",
-                  color: "var(--red)",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text2)",
                   fontSize: 13,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
                 }}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                Exit to Dashboard
+                ← Back Home
               </button>
             </div>
 
             {/* Featured Topic Cards */}
             <div>
-              <label style={{ fontSize: 13, fontWeight: 700, color: "var(--text2)", display: "block", marginBottom: 12 }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)", display: "block", marginBottom: 10 }}>
                 Explore Popular Practice Topics (Click to Select)
-              </label>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
-                {FEATURED_TOPICS.map((item, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => {
-                      setTopic(item.title);
-                      setRoleRubric(item.rubric);
-                    }}
-                    className="btn-press"
-                    style={{
-                      padding: 16,
-                      borderRadius: 16,
-                      background: topic === item.title ? "rgba(99,102,241,0.12)" : "var(--surface)",
-                      border: topic === item.title ? "1.5px solid var(--forge)" : "1px solid var(--border)",
-                      cursor: "pointer",
-                      transition: "all 0.2s",
-                    }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                      <MotionIcon icon={item.icon} size={22} color="var(--forge)" animate="hover" />
-                      <span style={{ fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 999, background: "rgba(99,102,241,0.15)", color: "var(--forge)", fontFamily: "monospace" }}>
-                        {item.badge}
-                      </span>
-                    </div>
-                    <strong style={{ fontSize: 14, color: "var(--text)", display: "block", marginBottom: 4, fontFamily: "Syne, sans-serif" }}>
-                      {item.title}
-                    </strong>
-                    <p style={{ fontSize: 12, color: "var(--text2)", margin: 0, lineHeight: 1.5 }}>
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+                {FEATURED_TOPICS.map((item, idx) => {
+                  const selected = topic === item.title;
+                  return (
+                    <button
+                      type="button"
+                      key={idx}
+                      onClick={() => {
+                        setTopic(item.title);
+                        setRoleRubric(item.rubric);
+                      }}
+                      className="crisp-card btn-press"
+                      style={{
+                        textAlign: "left",
+                        padding: 16,
+                        borderRadius: 12,
+                        background: selected ? "var(--bg2)" : "var(--surface)",
+                        border: selected ? "1.5px solid var(--border-dark)" : "1px solid var(--border)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                        <MotionIcon icon={item.icon} size={18} color="var(--text)" animate="hover" />
+                        <span className="mono-tag" style={{ fontSize: 10.5 }}>
+                          {item.badge}
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: 14, color: "var(--text)", display: "block", marginBottom: 4 }}>
+                        {item.title}
+                      </strong>
+                      <p style={{ fontSize: 12, color: "var(--text2)", margin: 0, lineHeight: 1.5 }}>
+                        {item.desc}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Custom Setup Form */}
-            <div className="glass afu" style={{ borderRadius: 24, padding: 32, border: "1px solid var(--border)" }}>
+            <div className="crisp-card afu" style={{ padding: 26 }}>
               <form onSubmit={handleStartSession} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                 <div>
                   <label style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", display: "block", marginBottom: 6 }}>
@@ -345,16 +339,16 @@ export default function AdaptiveInterviewPage() {
 
                 <button
                   type="submit"
-                  className="bg-forge-gradient btn-press"
+                  className="btn-press"
                   style={{
-                    padding: "14px 24px",
-                    borderRadius: 12,
-                    border: "none",
-                    color: "#fff",
-                    fontSize: 15,
-                    fontWeight: 700,
+                    padding: "12px 24px",
+                    borderRadius: 10,
+                    border: "1px solid var(--border-dark)",
+                    background: "var(--forge)",
+                    color: "var(--forge-contrast)",
+                    fontSize: 14,
+                    fontWeight: 600,
                     cursor: "pointer",
-                    boxShadow: "0 8px 24px rgba(99,102,241,0.35)",
                   }}
                 >
                   Start Adaptive Practice Session
@@ -375,7 +369,7 @@ export default function AdaptiveInterviewPage() {
                 <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--forge)", fontWeight: 700, textTransform: "uppercase" }}>
                   ADAPTIVE PRACTICE · {roleRubric.toUpperCase()}
                 </span>
-                <h3 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+                <h3 style={{ margin: "2px 0 0", fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                   {topic}
                 </h3>
               </div>
@@ -388,9 +382,9 @@ export default function AdaptiveInterviewPage() {
                     style={{
                       padding: "8px 16px",
                       borderRadius: 10,
-                      background: "rgba(99,102,241,0.12)",
-                      border: "1px solid rgba(99,102,241,0.3)",
-                      color: "var(--forge)",
+                      background: "var(--bg2)",
+                      border: "1px solid var(--border)",
+                      color: "var(--text)",
                       fontSize: 13,
                       fontWeight: 700,
                       cursor: "pointer",
@@ -400,7 +394,7 @@ export default function AdaptiveInterviewPage() {
                   </button>
                 )}
 
-                <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 999, background: "rgba(99,102,241,0.12)", color: "var(--forge)", fontWeight: 800, fontFamily: "monospace" }}>
+                <span className="mono-tag">
                   Difficulty: {currentDifficulty}
                 </span>
 
@@ -482,16 +476,16 @@ export default function AdaptiveInterviewPage() {
                 <button
                   onClick={handleNextAdaptiveQuestion}
                   disabled={isLoadingNext}
-                  className="bg-forge-gradient btn-press"
+                  className="btn-press"
                   style={{
-                    padding: "12px 32px",
-                    borderRadius: 12,
-                    border: "none",
-                    color: "#fff",
+                    padding: "11px 28px",
+                    borderRadius: 10,
+                    border: "1px solid var(--border-dark)",
+                    background: "var(--forge)",
+                    color: "var(--forge-contrast)",
                     fontSize: 14,
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: isLoadingNext ? "not-allowed" : "pointer",
-                    boxShadow: "0 6px 20px rgba(99,102,241,0.35)",
                   }}
                 >
                   {isLoadingNext ? "Submitting..." : "Submit"}
@@ -511,7 +505,6 @@ export default function AdaptiveInterviewPage() {
               inset: 0,
               zIndex: 1000,
               background: "rgba(0,0,0,0.5)",
-              backdropFilter: "blur(4px)",
               display: "flex",
               justifyContent: "flex-end",
             }}
@@ -534,7 +527,7 @@ export default function AdaptiveInterviewPage() {
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, paddingBottom: 12, borderBottom: "1px solid var(--border)" }}>
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                     Previous Q&A History
                   </h3>
                   <span style={{ fontSize: 11, color: "var(--text3)" }}>
@@ -570,7 +563,7 @@ export default function AdaptiveInterviewPage() {
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--forge)", fontFamily: "monospace" }}>
                         QUESTION #{idx + 1}
                       </span>
-                      <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 999, background: "rgba(99,102,241,0.12)", color: "var(--forge)", fontWeight: 700 }}>
+                      <span className="mono-tag" style={{ fontSize: 10 }}>
                         {item.difficulty}
                       </span>
                     </div>
@@ -615,14 +608,14 @@ export default function AdaptiveInterviewPage() {
                       <span style={{ fontSize: 11, fontFamily: "monospace", color: "var(--forge)", fontWeight: 700, textTransform: "uppercase" }}>
                         PRACTICE SUMMARY · {roleRubric.toUpperCase()}
                       </span>
-                      <h2 style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+                      <h2 style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                         SWOT Analysis: {topic}
                       </h2>
                     </div>
 
                     <div style={{ textAlign: "right" }}>
                       <span style={{ fontSize: 11, color: "var(--text3)", display: "block" }}>OVERALL RATING</span>
-                      <strong style={{ fontSize: 28, color: "var(--forge)", fontFamily: "Syne, sans-serif" }}>
+                      <strong style={{ fontSize: 28, color: "var(--forge)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                         {swotReport.overallScore || 85}/100
                       </strong>
                     </div>
@@ -638,7 +631,7 @@ export default function AdaptiveInterviewPage() {
                   
                   {/* Strengths */}
                   <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid rgba(16,185,129,0.3)", background: "rgba(16,185,129,0.04)" }}>
-                    <h4 style={{ margin: "0 0 14px", color: "#10b981", fontSize: 16, fontWeight: 800, fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ margin: "0 0 14px", color: "#10b981", fontSize: 16, fontWeight: 800, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       S — STRENGTHS
                     </h4>
                     <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text)", lineHeight: 1.7 }}>
@@ -650,7 +643,7 @@ export default function AdaptiveInterviewPage() {
 
                   {/* Weaknesses */}
                   <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.04)" }}>
-                    <h4 style={{ margin: "0 0 14px", color: "var(--red)", fontSize: 16, fontWeight: 800, fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ margin: "0 0 14px", color: "var(--red)", fontSize: 16, fontWeight: 800, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       W — WEAKNESSES
                     </h4>
                     <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text)", lineHeight: 1.7 }}>
@@ -662,7 +655,7 @@ export default function AdaptiveInterviewPage() {
 
                   {/* Opportunities */}
                   <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid rgba(6,182,212,0.3)", background: "rgba(6,182,212,0.04)" }}>
-                    <h4 style={{ margin: "0 0 14px", color: "var(--accent-cyan)", fontSize: 16, fontWeight: 800, fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ margin: "0 0 14px", color: "var(--accent-cyan)", fontSize: 16, fontWeight: 800, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       O — OPPORTUNITIES
                     </h4>
                     <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text)", lineHeight: 1.7 }}>
@@ -674,7 +667,7 @@ export default function AdaptiveInterviewPage() {
 
                   {/* Threats */}
                   <div className="glass" style={{ borderRadius: 20, padding: 24, border: "1px solid rgba(245,158,11,0.3)", background: "rgba(245,158,11,0.04)" }}>
-                    <h4 style={{ margin: "0 0 14px", color: "#f59e0b", fontSize: 16, fontWeight: 800, fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ margin: "0 0 14px", color: "#f59e0b", fontSize: 16, fontWeight: 800, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       T — THREATS (PRODUCTION RISKS)
                     </h4>
                     <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--text)", lineHeight: 1.7 }}>
@@ -689,14 +682,14 @@ export default function AdaptiveInterviewPage() {
                 {/* Role Rubric Score Breakdown */}
                 {swotReport.rubricScores && (
                   <div className="glass" style={{ borderRadius: 24, padding: 28, border: "1px solid var(--border)" }}>
-                    <h4 style={{ margin: "0 0 18px", fontSize: 16, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+                    <h4 style={{ margin: "0 0 18px", fontSize: 16, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       Role Evaluation Rubric Breakdown ({roleRubric})
                     </h4>
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
                       {Object.entries(swotReport.rubricScores).map(([key, val]) => (
                         <div key={key} style={{ padding: 14, borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                           <span style={{ fontSize: 12, color: "var(--text3)", display: "block" }}>{key}</span>
-                          <strong style={{ fontSize: 20, color: "var(--forge)", fontFamily: "Syne, sans-serif" }}>
+                          <strong style={{ fontSize: 20, color: "var(--forge)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                             {val}/100
                           </strong>
                         </div>
@@ -707,13 +700,13 @@ export default function AdaptiveInterviewPage() {
 
                 {/* Session Speech & Delivery Analytics Card */}
                 <div className="glass" style={{ borderRadius: 24, padding: 28, border: "1px solid var(--border)" }}>
-                  <h4 style={{ margin: "0 0 18px", fontSize: 16, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+                  <h4 style={{ margin: "0 0 18px", fontSize: 16, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                     Speech & Executive Delivery Analytics
                   </h4>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
                     <div style={{ padding: 16, borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                       <span style={{ fontSize: 12, color: "var(--text3)", display: "block" }}>Speaking Speed</span>
-                      <strong style={{ fontSize: 22, color: "var(--forge)", fontFamily: "Syne, sans-serif", display: "block", margin: "4px 0" }}>
+                      <strong style={{ fontSize: 22, color: "var(--forge)", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "4px 0" }}>
                         142 WPM
                       </strong>
                       <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>Optimal Pacing</span>
@@ -721,7 +714,7 @@ export default function AdaptiveInterviewPage() {
 
                     <div style={{ padding: 16, borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                       <span style={{ fontSize: 12, color: "var(--text3)", display: "block" }}>Filler Word Count</span>
-                      <strong style={{ fontSize: 22, color: "#10b981", fontFamily: "Syne, sans-serif", display: "block", margin: "4px 0" }}>
+                      <strong style={{ fontSize: 22, color: "#10b981", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "4px 0" }}>
                         2 Fillers
                       </strong>
                       <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>Clean Voice Delivery</span>
@@ -729,7 +722,7 @@ export default function AdaptiveInterviewPage() {
 
                     <div style={{ padding: 16, borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                       <span style={{ fontSize: 12, color: "var(--text3)", display: "block" }}>Confidence Index</span>
-                      <strong style={{ fontSize: 22, color: "var(--accent-cyan)", fontFamily: "Syne, sans-serif", display: "block", margin: "4px 0" }}>
+                      <strong style={{ fontSize: 22, color: "var(--accent-cyan)", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "4px 0" }}>
                         92 / 100
                       </strong>
                       <span style={{ fontSize: 11, color: "var(--accent-cyan)", fontWeight: 700 }}>Strong Technical Rationale</span>
@@ -737,7 +730,7 @@ export default function AdaptiveInterviewPage() {
 
                     <div style={{ padding: 16, borderRadius: 14, background: "var(--bg2)", border: "1px solid var(--border)" }}>
                       <span style={{ fontSize: 12, color: "var(--text3)", display: "block" }}>Eye Contact Integrity</span>
-                      <strong style={{ fontSize: 22, color: "#10b981", fontFamily: "Syne, sans-serif", display: "block", margin: "4px 0" }}>
+                      <strong style={{ fontSize: 22, color: "#10b981", fontFamily: "'Plus Jakarta Sans', sans-serif", display: "block", margin: "4px 0" }}>
                         98%
                       </strong>
                       <span style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>Proctoring Passed</span>
@@ -753,14 +746,15 @@ export default function AdaptiveInterviewPage() {
                       setSessionStarted(false);
                       setHistory([]);
                     }}
-                    className="bg-forge-gradient btn-press"
+                    className="btn-press"
                     style={{
-                      padding: "12px 28px",
-                      borderRadius: 12,
-                      border: "none",
-                      color: "#fff",
+                      padding: "11px 24px",
+                      borderRadius: 10,
+                      border: "1px solid var(--border-dark)",
+                      background: "var(--forge)",
+                      color: "var(--forge-contrast)",
                       fontSize: 14,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: "pointer",
                     }}
                   >
@@ -783,7 +777,6 @@ export default function AdaptiveInterviewPage() {
             inset: 0,
             zIndex: 9999,
             background: "rgba(0,0,0,0.65)",
-            backdropFilter: "blur(8px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -824,7 +817,7 @@ export default function AdaptiveInterviewPage() {
               </svg>
             </div>
 
-            <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "Syne, sans-serif" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--text)", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               Exit Practice Session?
             </h3>
             <p style={{ margin: "0 0 24px", fontSize: 14, color: "var(--text2)", lineHeight: 1.6 }}>

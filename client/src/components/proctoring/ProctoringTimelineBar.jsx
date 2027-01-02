@@ -75,7 +75,7 @@ export default function ProctoringTimelineBar({ incidents = [], totalDurationMin
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <MotionIcon icon={Film} size={18} color="var(--forge)" />
-          <h4 style={{ margin: 0, fontSize: 14, color: "var(--text)", fontWeight: 700, fontFamily: "Syne, sans-serif" }}>
+          <h4 style={{ margin: 0, fontSize: 14, color: "var(--text)", fontWeight: 700, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
             Proctoring Incident Timeline Scrubber
           </h4>
         </div>
@@ -132,7 +132,7 @@ export default function ProctoringTimelineBar({ incidents = [], totalDurationMin
                   background: color,
                   border: "2px solid var(--surface)",
                   boxShadow: `0 0 10px ${color}`,
-                  transition: "all 0.2s cubic-bezier(.4,0,.2,1)",
+                  transition: "border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms ease",
                 }}
               />
 
@@ -150,7 +150,6 @@ export default function ProctoringTimelineBar({ incidents = [], totalDurationMin
                     background: "rgba(15, 23, 42, 0.95)",
                     border: `1px solid ${color}`,
                     boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
-                    backdropFilter: "blur(8px)",
                     zIndex: 20,
                     pointerEvents: "none",
                   }}
